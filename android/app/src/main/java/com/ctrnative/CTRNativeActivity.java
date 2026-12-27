@@ -226,18 +226,22 @@ public class CTRNativeActivity extends SDLActivity {
         return super.dispatchKeyEvent(CTRGamepadMapping.remap(this, event));
     }
 
-    private android.app.AlertDialog exitDialog;
+    private android.app.Dialog exitDialog;
 
     private void confirmExit() {
         if (exitDialog != null && exitDialog.isShowing()) {
             return;
         }
-        exitDialog = new android.app.AlertDialog.Builder(this,
-                android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setMessage(CTRUi.t(this, "Exit the game?", "Keluar dari game?"))
-                .setPositiveButton(CTRUi.t(this, "Yes", "Ya"), (d, which) -> finish())
-                .setNegativeButton(CTRUi.t(this, "No", "Tidak"), null)
-                .show();
+        exitDialog = CTRExitDialog.create(this, this::finish);
+        // Keep the system bars hidden while the dialog takes over the window.
+        final android.view.Window w = exitDialog.getWindow();
+        w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        exitDialog.show();
+        w.getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
     }
 
     private void updateTouchControls() {
