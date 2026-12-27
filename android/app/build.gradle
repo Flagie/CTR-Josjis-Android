@@ -10,8 +10,8 @@ android {
         applicationId "com.ctrnative.fusion"
         minSdk 21
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode((System.getenv("NOMOR_BUILD") ?: "1").toInteger())
+        versionName "1." + (System.getenv("NOMOR_BUILD") ?: "0")
 
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86'
