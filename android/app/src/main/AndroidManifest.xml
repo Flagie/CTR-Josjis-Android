@@ -36,10 +36,11 @@
              activity resizable and hand it a portrait drawable anyway. -->
         <activity
             android:name=".CTRNativeActivity"
-            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout"
-            android:label="CTR Fusion"
             android:screenOrientation="sensorLandscape"
             android:resizeableActivity="false"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout"
+            android:label="CTR Fusion"
+
             android:exported="false" />
     </application>
 
