@@ -82,7 +82,8 @@ CTR_STATIC_ASSERT(
         NATIVE_POOL_MAX_OVERHEAD(0x20, NATIVE_MEDIUM_STACK_ITEM_SIZE, NATIVE_RETAIL_MEDIUM_STACK_ITEM_SIZE) +
         NATIVE_POOL_MAX_OVERHEAD(0x8, DRIVER_LARGE_STACK_ITEM_SIZE, NATIVE_RETAIL_LARGE_STACK_ITEM_SIZE) +
         NATIVE_POOL_MAX_OVERHEAD(0x80, JITPOOL_ALIGN_ITEM_STRIDE(sizeof(struct Particle)), NATIVE_RETAIL_PARTICLE_ITEM_SIZE) +
-        NATIVE_POOL_MAX_OVERHEAD(0x8, JITPOOL_ALIGN_ITEM_STRIDE(sizeof(struct RainLocal)), NATIVE_RETAIL_RAIN_ITEM_SIZE) ==
+        NATIVE_POOL_MAX_OVERHEAD(0x8, JITPOOL_ALIGN_ITEM_STRIDE(sizeof(struct RainLocal)), NATIVE_RETAIL_RAIN_ITEM_SIZE) +
+        NATIVE_POOL_MAX_OVERHEAD(0x80, JITPOOL_ALIGN_ITEM_STRIDE(sizeof(struct ParticleOscillator)), 0x18u) ==
     CTR_NATIVE_MEMPACK_LP64_POOL_OVERHEAD_MAX);
 
 #undef NATIVE_POOL_MAX_OVERHEAD
@@ -115,6 +116,8 @@ static u32 MainInit_NativeJitPoolOverhead(u32 gameMode, int renderBucketSize, in
 	            (JITPOOL_ALIGN_ITEM_STRIDE(sizeof(struct Particle)) - NATIVE_RETAIL_PARTICLE_ITEM_SIZE);
 	overhead += (u32)rainCount *
 	            (JITPOOL_ALIGN_ITEM_STRIDE(sizeof(struct RainLocal)) - NATIVE_RETAIL_RAIN_ITEM_SIZE);
+	// 64-bit oscillators are 32 bytes (retail: 0x18), one per particle slot.
+	overhead += (u32)particleCount * (JITPOOL_ALIGN_ITEM_STRIDE(sizeof(struct ParticleOscillator)) - 0x18u);
 	return overhead;
 }
 
@@ -475,7 +478,7 @@ void MainInit_JitPoolsNew(struct GameTracker *gGT)
 
 	int numParticle = poolScale >> 5;
 	JitPool_Init(&gGT->JitPools.particle, numParticle, sizeof(struct Particle), rdata.s_ParticlePool);
-	JitPool_Init(&gGT->JitPools.oscillator, numParticle, 0x18, rdata.s_OscillatorPool);
+	JitPool_Init(&gGT->JitPools.oscillator, numParticle, sizeof(struct ParticleOscillator), rdata.s_OscillatorPool);
 	JitPool_Init(&gGT->JitPools.rain, poolScale >> 9, sizeof(struct RainLocal), rdata.s_RainPool);
 
 #ifndef CTR_NATIVE

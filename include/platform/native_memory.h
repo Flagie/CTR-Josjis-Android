@@ -8,7 +8,7 @@
 // Maximum extra bytes consumed by LP64 JitPool records compared with the
 // corresponding NTSC-U retail records (4-player race configuration).
 #if UINTPTR_MAX > UINT32_MAX
-#define CTR_NATIVE_MEMPACK_LP64_POOL_OVERHEAD_MAX 0x9ec0u
+#define CTR_NATIVE_MEMPACK_LP64_POOL_OVERHEAD_MAX 0xa2c0u
 #else
 #define CTR_NATIVE_MEMPACK_LP64_POOL_OVERHEAD_MAX 0u
 #endif
