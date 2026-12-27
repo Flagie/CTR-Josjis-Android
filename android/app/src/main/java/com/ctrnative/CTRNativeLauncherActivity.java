@@ -57,7 +57,7 @@ public final class CTRNativeLauncherActivity extends Activity {
     private ScrollView scroller;
 
     private CTRDSSettings settings;
-    private final List<Button> optionButtons = new ArrayList<>();
+    private final List<TextView> optionValues = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -215,10 +215,6 @@ public final class CTRNativeLauncherActivity extends Activity {
     }
 
     private void buildLauncherView() {
-        scroller = new ScrollView(this);
-        scroller.setBackgroundColor(COLOR_BACKGROUND);
-        scroller.setFillViewport(true);
-
         // Draw under the camera cutout too, so no black bar is left at the side.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
@@ -227,33 +223,115 @@ public final class CTRNativeLauncherActivity extends Activity {
             getWindow().setAttributes(lp);
         }
 
-        LinearLayout pages = new LinearLayout(this);
-        pages.setOrientation(LinearLayout.VERTICAL);
-        pages.setGravity(Gravity.CENTER);
-        pages.setPadding(dp(48), dp(20), dp(48), dp(20));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(COLOR_BACKGROUND);
+        root.addView(checkerStrip(), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(12)));
 
-        homePage = buildHomePage();
-        settingsPage = buildSettingsPage();
-        settingsPage.setVisibility(View.GONE);
-        pages.addView(homePage, stacked(0));
-        pages.addView(settingsPage, stacked(0));
-
-        scroller.addView(pages, new ViewGroup.LayoutParams(
+        scroller = new ScrollView(this);
+        scroller.setFillViewport(true);
+        scroller.addView(buildHomePage(), new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(scroller);
+        homePage = scroller;
+        settingsPage = buildSettingsPage();
+        settingsPage.setVisibility(View.GONE);
+
+        LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f);
+        root.addView(homePage, fill);
+        root.addView(settingsPage, new LinearLayout.LayoutParams(fill));
+        setContentView(root);
 
         refreshDiscStatus();
+    }
+
+    /** The black and white racing flag along the top edge. */
+    private View checkerStrip() {
+        int cell = dp(6);
+        android.graphics.Bitmap tile = android.graphics.Bitmap.createBitmap(
+                cell * 2, cell * 2, android.graphics.Bitmap.Config.ARGB_8888);
+        for (int x = 0; x < cell * 2; x++) {
+            for (int y = 0; y < cell * 2; y++) {
+                tile.setPixel(x, y, ((x < cell) == (y < cell)) ? Color.WHITE : Color.BLACK);
+            }
+        }
+        android.graphics.drawable.BitmapDrawable flag =
+                new android.graphics.drawable.BitmapDrawable(getResources(), tile);
+        flag.setTileModeXY(android.graphics.Shader.TileMode.REPEAT,
+                android.graphics.Shader.TileMode.REPEAT);
+        View strip = new View(this);
+        strip.setBackground(flag);
+        return strip;
+    }
+
+    /** A slanted game-menu button; orange when primary or selected. */
+    private void slant(Button b, boolean selected) {
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(90, 255, 255, 255)),
+                new SlantDrawable(selected ? COLOR_ACCENT : Color.rgb(44, 42, 50), dp(10)), null));
+        b.setTextColor(selected ? Color.BLACK : Color.WHITE);
+        b.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD_ITALIC);
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(22), dp(6), dp(18), dp(6));
+        b.setAllCaps(true);
+        b.setStateListAnimator(null);
+    }
+
+    private static final class SlantDrawable extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        private final int lean;
+
+        SlantDrawable(int color, int lean) {
+            paint.setColor(color);
+            this.lean = lean;
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect r = getBounds();
+            path.reset();
+            path.moveTo(r.left + lean, r.top);
+            path.lineTo(r.right, r.top);
+            path.lineTo(r.right - lean, r.bottom);
+            path.lineTo(r.left, r.bottom);
+            path.close();
+            canvas.drawPath(path, paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter filter) {
+            paint.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** Title, the disc picker while no disc is loaded, PLAY and the settings button. */
     private LinearLayout buildHomePage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setGravity(Gravity.CENTER_HORIZONTAL);
+        page.setGravity(Gravity.CENTER_VERTICAL);
+        page.setPadding(dp(56), dp(16), dp(56), dp(16));
 
-        page.addView(makeText("CTR Fusion", 32.0f, Color.WHITE), stacked(2));
-        page.addView(makeText(getString(R.string.launcher_subtitle), 14.0f, COLOR_MUTED), stacked(22));
+        TextView title = makeText("CRASH TEAM RACING", 34.0f, COLOR_ACCENT);
+        title.setGravity(Gravity.START);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD_ITALIC);
+        page.addView(title, stacked(2));
+        TextView subtitle = makeText(getString(R.string.launcher_subtitle), 14.0f, COLOR_MUTED);
+        subtitle.setGravity(Gravity.START);
+        page.addView(subtitle, stacked(18));
 
         LinearLayout disc = new LinearLayout(this);
         disc.setOrientation(LinearLayout.VERTICAL);
@@ -263,103 +341,246 @@ public final class CTRNativeLauncherActivity extends Activity {
         page.addView(disc, stacked(0));
 
         playButton = new Button(this);
-        skin(playButton, true);
+        slant(playButton, true);
         playButton.setText(R.string.launcher_play);
-        playButton.setTextSize(20.0f);
+        playButton.setTextSize(24.0f);
         playButton.setOnClickListener(view -> startGame());
         page.addView(playButton, menuButton());
 
         Button settingsButton = new Button(this);
-        skin(settingsButton, false);
+        slant(settingsButton, false);
         settingsButton.setText("Pengaturan");
         settingsButton.setOnClickListener(view -> showSettings(true));
         page.addView(settingsButton, menuButton());
 
         Button layoutButton = new Button(this);
-        skin(layoutButton, false);
+        slant(layoutButton, false);
         layoutButton.setText("Atur posisi tombol sentuh");
         layoutButton.setOnClickListener(view -> CTRTouchOverlay.showEditor(this));
         page.addView(layoutButton, menuButton());
+
+        TextView credits = makeText("Sumber asli: github.com/Ufoex/ctr-native-fusion (GPL-3.0)\n"
+                + "Port Android awal: Simon Butt (Simon358)\n"
+                + "Dekompilasi: CTR-ModSDK", 12.0f, COLOR_MUTED);
+        credits.setGravity(Gravity.START);
+        page.addView(credits, stacked(0));
 
         return page;
     }
 
     private String hapticLabel() {
-        return "Getar tombol: "
-                + CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.hapticLevel(this)];
+        return CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.hapticLevel(this)];
     }
 
     private String shockLabel() {
-        return "Getar saat kena: "
-                + CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.shockLevel(this)];
+        return CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.shockLevel(this)];
     }
 
     private String padUiLabel() {
-        return "Saat gamepad terhubung: " + (CTRTouchOverlay.menuButtonWithPad(this)
-                ? "hanya tombol MENU" : "sembunyikan semua");
+        return CTRTouchOverlay.menuButtonWithPad(this) ? "Tombol MENU" : "Sembunyikan";
     }
 
+    private static final String[] TAB_NAMES =
+            { "Tampilan", "Grafis", "Kontrol", "Balap", "Game", "Data" };
+
+    /** Which ctrds.cfg keys each of the first five tabs shows. */
+    private static final String[][] TAB_KEYS = {
+        { "internal_scale", "target_fps", "aspect_mode", "show_fps", "increase_draw_distance" },
+        { "fxaa", "crt", "dither", "hd_art" },
+        { "touch_controls", "swap_face_buttons" },
+        { "speed_stat_multiplier", "turn_stat_multiplier",
+                "jump_stat_multiplier", "gravity_stat_multiplier" },
+        { "unlock_all_characters", "unlock_all_gates", "unlock_all_portals",
+                "skip_intro", "skip_hints" },
+    };
+
+    /** Back and title on top, category tabs on the left, the chosen category on the right. */
     private LinearLayout buildSettingsPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(32), dp(10), dp(32), dp(10));
+        optionValues.clear();
 
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText("PENGATURAN");
+        title.setTextSize(22.0f);
+        title.setTextColor(COLOR_ACCENT);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD_ITALIC);
+        header.addView(title, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
         Button back = new Button(this);
-        skin(back, false);
-        back.setText("\u2190 Kembali");
+        slant(back, false);
+        back.setText("\u2039 Kembali");
         back.setOnClickListener(view -> showSettings(false));
-        LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        backParams.bottomMargin = dp(16);
-        page.addView(back, backParams);
+        header.addView(back);
+        page.addView(header, stacked(8));
 
-        page.addView(makeSectionLabel("PENGATURAN"), stacked(8));
-        page.addView(buildSettingsPanel(), stacked(18));
+        LinearLayout body = new LinearLayout(this);
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.VERTICAL);
+        android.widget.FrameLayout content = new android.widget.FrameLayout(this);
 
-        Button mapButton = new Button(this);
-        skin(mapButton, false);
-        mapButton.setText("Mapping gamepad");
-        mapButton.setOnClickListener(view -> CTRGamepadMapping.show(this));
-        page.addView(mapButton, stacked(8));
+        final Button[] tabButtons = new Button[TAB_NAMES.length];
+        final View[] tabPages = new View[TAB_NAMES.length];
+        for (int i = 0; i < TAB_NAMES.length; i++) {
+            final int index = i;
+            LinearLayout rows = new LinearLayout(this);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            if (i < TAB_KEYS.length) {
+                for (String key : TAB_KEYS[i]) {
+                    addOptionRow(rows, key);
+                }
+            }
+            if (TAB_NAMES[i].equals("Kontrol")) {
+                addControlRows(rows);
+            } else if (TAB_NAMES[i].equals("Data")) {
+                Button replace = new Button(this);
+                skin(replace, false);
+                replace.setText(R.string.setup_replace_disc);
+                replace.setOnClickListener(view -> selectDiscImage());
+                rows.addView(replace, stacked(0));
+            }
 
-        Button hapticButton = new Button(this);
-        skin(hapticButton, false);
-        hapticButton.setText(hapticLabel());
-        hapticButton.setOnClickListener(view -> {
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(rows);
+            content.addView(scroll);
+            tabPages[i] = scroll;
+
+            Button tab = new Button(this);
+            tab.setText(TAB_NAMES[i]);
+            tab.setOnClickListener(view -> selectTab(tabButtons, tabPages, index));
+            tabButtons[i] = tab;
+            tabs.addView(tab, stacked(6));
+        }
+        selectTab(tabButtons, tabPages, 0);
+
+        // Six tabs do not fit on a short screen, so the column scrolls too.
+        ScrollView tabScroll = new ScrollView(this);
+        tabScroll.addView(tabs);
+        body.addView(tabScroll, new LinearLayout.LayoutParams(
+                dp(170), LinearLayout.LayoutParams.MATCH_PARENT));
+        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f);
+        contentParams.leftMargin = dp(16);
+        body.addView(content, contentParams);
+        page.addView(body, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
+        return page;
+    }
+
+    private void selectTab(Button[] tabs, View[] pages, int selected) {
+        for (int i = 0; i < tabs.length; i++) {
+            slant(tabs[i], i == selected);
+            pages[i].setVisibility(i == selected ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** One rounded row: label on the left, the control on the right. */
+    private LinearLayout makeRow(LinearLayout rows, String text) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(52));
+        row.setPadding(dp(18), dp(2), dp(8), dp(2));
+        android.graphics.drawable.GradientDrawable shape =
+                new android.graphics.drawable.GradientDrawable();
+        shape.setColor(COLOR_PANEL);
+        shape.setCornerRadius(dp(8));
+        row.setBackground(shape);
+
+        TextView label = new TextView(this);
+        label.setText(text);
+        label.setTextColor(Color.WHITE);
+        label.setTextSize(16.0f);
+        row.addView(label, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+        rows.addView(row, stacked(6));
+        return row;
+    }
+
+    private Button arrow(String symbol, String description) {
+        Button b = new Button(this);
+        b.setText(symbol);
+        b.setTextSize(26.0f);
+        b.setTextColor(COLOR_ACCENT);
+        b.setContentDescription(description);
+        android.util.TypedValue ripple = new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        b.setBackgroundResource(ripple.resourceId);
+        b.setPadding(0, 0, 0, 0);
+        b.setStateListAnimator(null);
+        return b;
+    }
+
+    private void addOptionRow(LinearLayout rows, String key) {
+        for (CTRDSSettings.Option option : CTRDSSettings.OPTIONS) {
+            if (!option.key.equals(key)) {
+                continue;
+            }
+            LinearLayout row = makeRow(rows, option.label);
+            TextView value = new TextView(this);
+            value.setText(settings.nameOf(option));
+            value.setTextColor(Color.WHITE);
+            value.setTextSize(16.0f);
+            value.setGravity(Gravity.CENTER);
+            value.setTag(option);
+
+            Button previous = arrow("\u2039", option.label + " sebelumnya");
+            previous.setOnClickListener(view -> step(option, value, -1));
+            Button next = arrow("\u203a", option.label + " berikutnya");
+            next.setOnClickListener(view -> step(option, value, 1));
+
+            row.addView(previous, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            row.addView(value, new LinearLayout.LayoutParams(
+                    dp(120), LinearLayout.LayoutParams.WRAP_CONTENT));
+            row.addView(next, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            optionValues.add(value);
+        }
+    }
+
+    private void step(CTRDSSettings.Option option, TextView value, int direction) {
+        settings.cycle(option, direction);
+        value.setText(settings.nameOf(option));
+        settings.save();
+    }
+
+    private Button addActionRow(LinearLayout rows, String label, String text) {
+        LinearLayout row = makeRow(rows, label);
+        Button b = new Button(this);
+        skin(b, false);
+        b.setText(text);
+        row.addView(b, new LinearLayout.LayoutParams(
+                dp(216), LinearLayout.LayoutParams.WRAP_CONTENT));
+        return b;
+    }
+
+    private void addControlRows(LinearLayout rows) {
+        addActionRow(rows, "Mapping gamepad", "Atur")
+                .setOnClickListener(view -> CTRGamepadMapping.show(this));
+
+        Button haptic = addActionRow(rows, "Getar tombol", hapticLabel());
+        haptic.setOnClickListener(view -> {
             CTRTouchOverlay.setHapticLevel(this, (CTRTouchOverlay.hapticLevel(this) + 1)
                     % CTRTouchOverlay.HAPTIC_NAMES.length);
-            hapticButton.setText(hapticLabel());
+            haptic.setText(hapticLabel());
             CTRTouchOverlay.buzz(this); // feel the new strength right away
         });
-        page.addView(hapticButton, stacked(8));
 
-        Button shockButton = new Button(this);
-        skin(shockButton, false);
-        shockButton.setText(shockLabel());
-        shockButton.setOnClickListener(view -> {
+        Button shock = addActionRow(rows, "Getar saat kena", shockLabel());
+        shock.setOnClickListener(view -> {
             CTRTouchOverlay.setShockLevel(this, (CTRTouchOverlay.shockLevel(this) + 1)
                     % CTRTouchOverlay.HAPTIC_NAMES.length);
-            shockButton.setText(shockLabel());
+            shock.setText(shockLabel());
             CTRTouchOverlay.shock(this, 1f, 250); // feel the new strength right away
         });
-        page.addView(shockButton, stacked(8));
 
-        Button padButton = new Button(this);
-        skin(padButton, false);
-        padButton.setText(padUiLabel());
-        padButton.setOnClickListener(view -> {
+        Button pad = addActionRow(rows, "Saat gamepad terhubung", padUiLabel());
+        pad.setOnClickListener(view -> {
             CTRTouchOverlay.setMenuButtonWithPad(this,
                     !CTRTouchOverlay.menuButtonWithPad(this));
-            padButton.setText(padUiLabel());
+            pad.setText(padUiLabel());
         });
-        page.addView(padButton, stacked(8));
-
-        Button replaceButton = new Button(this);
-        skin(replaceButton, false);
-        replaceButton.setText(R.string.setup_replace_disc);
-        replaceButton.setOnClickListener(view -> selectDiscImage());
-        page.addView(replaceButton, stacked(0));
-
-        return page;
     }
 
     private LinearLayout.LayoutParams menuButton() {
@@ -411,61 +632,9 @@ public final class CTRNativeLauncherActivity extends Activity {
         return panel;
     }
 
-    private LinearLayout buildSettingsPanel() {
-        LinearLayout panel = makePanel();
-        optionButtons.clear();
-
-        for (int i = 0; i < CTRDSSettings.OPTIONS.length; i++) {
-            final CTRDSSettings.Option option = CTRDSSettings.OPTIONS[i];
-
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-
-            TextView label = new TextView(this);
-            label.setText(option.label);
-            label.setTextColor(Color.WHITE);
-            label.setTextSize(15.0f);
-            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-            row.addView(label, labelParams);
-
-            final Button value = new Button(this);
-            skin(value, false);
-            value.setMinWidth(dp(132));
-            value.setText(settings.nameOf(option));
-
-            // Tap advances, long-press goes back -- with five resolutions and
-            // five frame caps, being able to step backwards saves a lot of
-            // cycling past the one you wanted.
-            value.setOnClickListener(view -> {
-                settings.cycle(option, 1);
-                value.setText(settings.nameOf(option));
-                settings.save();
-            });
-            value.setOnLongClickListener(view -> {
-                settings.cycle(option, -1);
-                value.setText(settings.nameOf(option));
-                settings.save();
-                return true;
-            });
-
-            row.addView(value);
-            optionButtons.add(value);
-
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            rowParams.bottomMargin = dp(i == (CTRDSSettings.OPTIONS.length - 1) ? 0 : 4);
-            panel.addView(row, rowParams);
-        }
-
-        return panel;
-    }
-
     private void refreshOptionButtons() {
-        for (int i = 0; (i < optionButtons.size()) && (i < CTRDSSettings.OPTIONS.length); i++) {
-            optionButtons.get(i).setText(settings.nameOf(CTRDSSettings.OPTIONS[i]));
+        for (TextView value : optionValues) {
+            value.setText(settings.nameOf((CTRDSSettings.Option) value.getTag()));
         }
     }
 
