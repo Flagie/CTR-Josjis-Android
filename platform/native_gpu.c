@@ -1584,6 +1584,9 @@ internal void NativeGpu_PrepareFramebufferFeedback(int tpage)
 	if (g_ctrds.debugMode)
 	{
 		g_ctrdsDebugFeedback++;
+		g_ctrdsDebugFbTotal++;
+		g_ctrdsDebugTpage = tpage;
+		g_ctrdsDebugShotWanted = 1;
 		if (g_ctrds.debugNoFeedback)
 		{
 			return;

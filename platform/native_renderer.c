@@ -2972,8 +2972,94 @@ void NativeRenderer_PresentVRAMRectToViewport(int x, int y, int w, int h, int vi
 	s_lastBoundTexture = (TextureID)-1;
 }
 
+// Debug mode: saves the finished frame as a small BMP, every 5 seconds and when
+// the screen is used as a texture (at most one per 2 seconds, 40 per session).
+internal void NativeRenderer_DebugShot(void)
+{
+	local_persist u64 last = 0;
+	const u64 now = SDL_GetTicks();
+	const char *dir = NativeAssets_GetAssetDir();
+	const int wanted = g_ctrdsDebugShotWanted;
+	const int w = g_windowWidth / 3;
+	const int h = g_windowHeight / 3;
+	char path[1024];
+	char line[256];
+	GLint previous = 0;
+	FILE *f;
+
+	g_ctrdsDebugShotWanted = 0;
+	if (!g_ctrds.debugMode || (dir == NULL) || (g_ctrdsDebugShots >= 40) || ((now - last) < (wanted ? 2000u : 5000u)))
+	{
+		return;
+	}
+	last = now;
+
+	// Pictures left from an earlier session would not match the new log.
+	if (g_ctrdsDebugShots == 0)
+	{
+		for (int i = 1; i <= 40; i++)
+		{
+			snprintf(path, sizeof(path), "%s/debug_%02d.bmp", dir, i);
+			remove(path);
+		}
+	}
+
+	u8 *pixels = (u8 *)SDL_malloc((size_t)g_windowWidth * g_windowHeight * 4);
+	if (pixels == NULL)
+	{
+		return;
+	}
+
+	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previous);
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+	glReadPixels(0, 0, g_windowWidth, g_windowHeight, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)previous);
+
+	snprintf(path, sizeof(path), "%s/debug_%02d.bmp", dir, g_ctrdsDebugShots + 1);
+	f = fopen(path, "wb");
+	if (f != NULL)
+	{
+		const int rowSize = (w * 3 + 3) & ~3;
+		u8 header[54] = { 'B', 'M' };
+		const u32 fields[][2] = { { 2, 54u + (u32)rowSize * h }, { 10, 54 }, { 14, 40 }, { 18, (u32)w }, { 22, (u32)h }, { 26, 1u | (24u << 16) } };
+		const u8 pad[3] = { 0 };
+
+		for (int i = 0; i < 6; i++)
+		{
+			for (int b = 0; b < 4; b++)
+			{
+				header[fields[i][0] + b] = (u8)(fields[i][1] >> (8 * b));
+			}
+		}
+		fwrite(header, 1, sizeof(header), f);
+
+		// GL and BMP both store the bottom row first.
+		for (int y = 0; y < h; y++)
+		{
+			const u8 *row = pixels + (size_t)y * 3 * g_windowWidth * 4;
+			for (int x = 0; x < w; x++)
+			{
+				const u8 *p = row + x * 12;
+				const u8 bgr[3] = { p[2], p[1], p[0] };
+				fwrite(bgr, 1, 3, f);
+			}
+			fwrite(pad, 1, (size_t)(rowSize - w * 3), f);
+		}
+		fclose(f);
+		g_ctrdsDebugShots++;
+
+		snprintf(line, sizeof(line), "foto=%02d t=%u sebab=%s lev=%d uap=%d layar=%d tpage=%d clip=%d,%d,%dx%d noheat=%d nofeedback=%d",
+		         g_ctrdsDebugShots, (unsigned)(now / 1000), wanted ? "layar" : "berkala", g_ctrdsDebugLevel, g_ctrdsDebugHeat, g_ctrdsDebugFbTotal,
+		         g_ctrdsDebugTpage, activeDrawEnv.clip.x, activeDrawEnv.clip.y, activeDrawEnv.clip.w, activeDrawEnv.clip.h, g_ctrds.debugNoHeat,
+		         g_ctrds.debugNoFeedback);
+		Ctrds_DebugLog(line);
+	}
+	SDL_free(pixels);
+}
+
 void NativeRenderer_SwapWindow(void)
 {
+	NativeRenderer_DebugShot();
 	NativePerf_BeginScope(NATIVE_PERF_BUCKET_SWAP_WINDOW);
 	SDL_GL_SwapWindow(g_window);
 	NativePerf_EndScope(NATIVE_PERF_BUCKET_SWAP_WINDOW);

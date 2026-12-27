@@ -291,6 +291,12 @@ extern struct CtrdsLayout g_ctrds;
 
 extern int g_ctrdsDebugFeedback; // screen-as-texture uses since the last log line
 void Ctrds_DebugLog(const char *line);
+extern int g_ctrdsDebugFbTotal;  // screen-as-texture uses this session
+extern int g_ctrdsDebugTpage;    // texture page of the last one
+extern int g_ctrdsDebugHeat;     // heat haze particles this frame
+extern int g_ctrdsDebugLevel;    // level being drawn
+extern int g_ctrdsDebugShots;    // screenshots taken this session
+extern int g_ctrdsDebugShotWanted;
 
 // Companion replacement for data.hud_1P_P1. Same 20 slots, same meaning.
 //

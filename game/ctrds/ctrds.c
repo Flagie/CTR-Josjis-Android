@@ -882,6 +882,21 @@ void Ctrds_DrawFps(struct GameTracker *gGT)
 		s_frames = 0;
 	}
 
+	g_ctrdsDebugLevel = gGT->levelID;
+
+	if (g_ctrds.debugMode && Ctrds_MenuAvailableHere())
+	{
+		local_persist char info[2][48];
+
+		snprintf(info[0], sizeof(info[0]), "DEBUG LEV %d FOTO %d", g_ctrdsDebugLevel, g_ctrdsDebugShots);
+		snprintf(info[1], sizeof(info[1]), "LAYAR %d UAP %d", g_ctrdsDebugFbTotal, g_ctrdsDebugHeat);
+		for (int i = 0; i < 2; i++)
+		{
+			DecalFont_DrawLineOT(info[i], (s16)(SCREEN_WIDTH / 2), (s16)(CTRDS_GAME_HEIGHT - 32 + i * 10), FONT_SMALL, JUSTIFY_CENTER | WHITE,
+			    gGT->pushBuffer_UI.ptrOT);
+		}
+	}
+
 	// Only where the font is known to be loaded.
 	if (!g_ctrds.showFps || !Ctrds_MenuAvailableHere())
 	{
@@ -1355,6 +1370,12 @@ const struct CtrdsOnlineConfig *Ctrds_OnlineConfig(void)
 }
 
 int g_ctrdsDebugFeedback = 0;
+int g_ctrdsDebugFbTotal = 0;
+int g_ctrdsDebugTpage = 0;
+int g_ctrdsDebugHeat = 0;
+int g_ctrdsDebugLevel = 0;
+int g_ctrdsDebugShots = 0;
+int g_ctrdsDebugShotWanted = 0;
 
 // Appends to debug_gfx.txt next to ctrds.cfg. The file starts over each session
 // and stops growing after about half an hour of one line per second.

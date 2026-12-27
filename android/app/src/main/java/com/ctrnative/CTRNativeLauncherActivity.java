@@ -625,8 +625,8 @@ public final class CTRNativeLauncherActivity extends Activity {
         }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("text/plain");
-        intent.putExtra(Intent.EXTRA_TITLE, "debug_gfx.txt");
+        intent.setType("application/zip");
+        intent.putExtra(Intent.EXTRA_TITLE, "ctr-debug.zip");
         startActivityForResult(intent, REQUEST_EXPORT_LOG);
     }
 
@@ -922,9 +922,25 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         if (requestCode == REQUEST_EXPORT_LOG) {
             if ((resultCode == RESULT_OK) && (data != null) && (data.getData() != null)) {
-                try (InputStream in = new FileInputStream(getDebugLog());
-                        OutputStream out = getContentResolver().openOutputStream(data.getData())) {
-                    copy(in, out);
+                try (ZipOutputStream zip = new ZipOutputStream(
+                        getContentResolver().openOutputStream(data.getData()))) {
+                    File[] files = getAssetDirectory().listFiles(
+                            (dir, name) -> name.equals("debug_gfx.txt")
+                                    || name.matches("debug_\\d\\d\\.bmp"));
+                    if (files == null) {
+                        throw new IOException("no files");
+                    }
+                    byte[] buffer = new byte[8192];
+                    for (File file : files) {
+                        zip.putNextEntry(new ZipEntry(file.getName()));
+                        try (InputStream in = new FileInputStream(file)) {
+                            int count;
+                            while ((count = in.read(buffer)) != -1) {
+                                zip.write(buffer, 0, count);
+                            }
+                        }
+                        zip.closeEntry();
+                    }
                     toast(t("Log saved.", "Log disimpan."));
                 } catch (IOException | RuntimeException e) {
                     toast(t("Export failed.", "Ekspor gagal."));

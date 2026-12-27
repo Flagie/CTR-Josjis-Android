@@ -867,6 +867,16 @@ void RenderAllShadows(struct GameTracker *gGT)
 
 void RenderAllHeatParticles(struct GameTracker *gGT)
 {
+	if (g_ctrds.debugMode)
+	{
+		int count = 0;
+		for (struct Particle *p = gGT->particleList_heatWarp; (p != NULL) && (count < 999); p = p->next)
+		{
+			count++;
+		}
+		g_ctrdsDebugHeat = count;
+	}
+
 	if ((gGT->renderFlags & RENDER_FLAG_HEAT_EFFECT) == 0)
 	{
 		return;
