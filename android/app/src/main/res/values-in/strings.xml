@@ -1,1 +1,22 @@
 
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Crash Team Racing</string>
+    <string name="setup_instructions">Pilih disc image NTSC-U, BIN mentah atau CHD. File disalin ke penyimpanan aplikasi; file asli tidak diubah.</string>
+    <string name="setup_no_disc">Belum ada disc image yang diimpor.</string>
+    <string name="setup_invalid_disc">Disc image yang diimpor bukan BIN atau CHD NTSC-U yang didukung.</string>
+    <string name="setup_select_disc">Pilih disc image</string>
+    <string name="setup_replace_disc">Ganti disc image</string>
+    <string name="setup_importing_disc">Mengimpor disc image&#8230;</string>
+    <string name="setup_import_progress">Mengimpor disc image: %1$d%%</string>
+    <string name="setup_starting_game">Memulai Crash Team Racing&#8230;</string>
+    <string name="setup_select_another_disc">Pilih disc image lain</string>
+
+    <string name="launcher_subtitle">Mod oleh Flagie</string>
+    <string name="launcher_disc_section">DISC</string>
+    <string name="launcher_settings_section">SETTINGS</string>
+    <string name="launcher_disc_ready">Disc image dimuat (%1$d MB)</string>
+    <string name="launcher_disc_ready_chd">Disc image CHD dimuat (%1$d MB)</string>
+    <string name="launcher_disc_replace_hint">Ganti hanya kalau ingin memakai image lain.</string>
+    <string name="launcher_play">MAIN</string>
+</resources>
