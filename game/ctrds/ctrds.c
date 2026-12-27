@@ -537,6 +537,88 @@ internal void Ctrds_AdjustSetting(int delta)
 	Ctrds_SaveConfig();
 }
 
+internal void Ctrds_FormatSetting(int row, char *line, size_t size)
+{
+	const char *marker = (row == s_ctrdsSetting) ? "*" : " ";
+
+	switch (row)
+	{
+	case CTRDS_SET_RESOLUTION:
+		// A step is one PSX frame of 240 lines, so the height is the
+		// useful number; the multiplier stays for anyone who thinks in it.
+		snprintf(line, size, "%s RESOLUTION  %dP (%dX)", marker, g_ctrds.internalScale * 240,
+		    g_ctrds.internalScale);
+		break;
+	case CTRDS_SET_FPS:
+		if (g_ctrds.targetFps >= CTRDS_FPS_UNLIMITED)
+		{
+			snprintf(line, size, "%s FPS CAP  UNCAPPED", marker);
+		}
+		else
+		{
+			snprintf(line, size, "%s FPS CAP  %d", marker, g_ctrds.targetFps);
+		}
+		break;
+	case CTRDS_SET_ASPECT:
+		if (g_ctrds.aspectMode == 0)
+		{
+			snprintf(line, size, "%s ASPECT  4:3", marker);
+		}
+		else
+		{
+			const int g = Ctrds_Gcd(Ctrds_AspectW(), Ctrds_AspectH());
+
+			snprintf(line, size, "%s ASPECT  WIDE %d:%d", marker, Ctrds_AspectW() / g, Ctrds_AspectH() / g);
+		}
+		break;
+	case CTRDS_SET_FXAA:
+		snprintf(line, size, "%s FXAA  %s", marker, g_ctrds.fxaa ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_CRT:
+		snprintf(line, size, "%s CRT  %s", marker, g_ctrds.crt ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_DITHER:
+		snprintf(line, size, "%s DITHER  %s", marker, g_ctrds.dither ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_DRAW_DISTANCE:
+		snprintf(line, size, "%s DRAW DISTANCE  %s", marker, g_ctrds.increaseDrawDistance ? "FAR" : "NORMAL");
+		break;
+	case CTRDS_SET_SPEED:
+		snprintf(line, size, "%s SPEED  %d%%", marker, g_ctrds.speedMultiplier);
+		break;
+	case CTRDS_SET_TURN:
+		snprintf(line, size, "%s TURN  %d%%", marker, g_ctrds.turnMultiplier);
+		break;
+	case CTRDS_SET_JUMP:
+		snprintf(line, size, "%s JUMP  %d%%", marker, g_ctrds.jumpMultiplier);
+		break;
+	case CTRDS_SET_GRAVITY:
+		snprintf(line, size, "%s GRAVITY  %d%%", marker, g_ctrds.gravityMultiplier);
+		break;
+	case CTRDS_SET_UNLOCK_CHARACTERS:
+		snprintf(line, size, "%s UNLOCK CHARACTERS  %s", marker, g_ctrds.unlockAllCharacters ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_UNLOCK_GATES:
+		snprintf(line, size, "%s UNLOCK GATES  %s", marker, g_ctrds.unlockAllGates ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_UNLOCK_PORTALS:
+		snprintf(line, size, "%s UNLOCK PORTALS  %s", marker, g_ctrds.unlockAllPortals ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_SKIP_INTRO:
+		snprintf(line, size, "%s SKIP INTRO  %s", marker, g_ctrds.skipIntro ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_SKIP_HINTS:
+		snprintf(line, size, "%s SKIP HINTS  %s", marker, g_ctrds.skipHints ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_EXIT_GAME:
+		snprintf(line, size, "%s EXIT GAME", marker);
+		break;
+	default:
+		snprintf(line, size, "%s ONLINE  %s", marker, Ctrds_OnlineEnabled() ? "ON" : "OFF");
+		break;
+	}
+}
+
 // A tap on the panel. Rows are laid out here exactly as Ctrds_DrawIdlePanel
 // draws them, so the two cannot drift apart.
 // Draws the settings list into the given ordering table. Used by the panel and,
@@ -574,84 +656,7 @@ int Ctrds_DrawSettingsList(uint32_t *head, int centreX, int topY, int maxVisible
 
 	for (row = first; row < last; row++)
 	{
-		const char *marker = (row == s_ctrdsSetting) ? "*" : " ";
-
-		switch (row)
-		{
-		case CTRDS_SET_RESOLUTION:
-			// A step is one PSX frame of 240 lines, so the height is the
-			// useful number; the multiplier stays for anyone who thinks in it.
-			snprintf(line, sizeof(line), "%s RESOLUTION  %dP (%dX)", marker, g_ctrds.internalScale * 240,
-			    g_ctrds.internalScale);
-			break;
-		case CTRDS_SET_FPS:
-			if (g_ctrds.targetFps >= CTRDS_FPS_UNLIMITED)
-			{
-				snprintf(line, sizeof(line), "%s FPS CAP  UNCAPPED", marker);
-			}
-			else
-			{
-				snprintf(line, sizeof(line), "%s FPS CAP  %d", marker, g_ctrds.targetFps);
-			}
-			break;
-		case CTRDS_SET_ASPECT:
-			if (g_ctrds.aspectMode == 0)
-			{
-				snprintf(line, sizeof(line), "%s ASPECT  4:3", marker);
-			}
-			else
-			{
-				const int g = Ctrds_Gcd(Ctrds_AspectW(), Ctrds_AspectH());
-
-				snprintf(line, sizeof(line), "%s ASPECT  WIDE %d:%d", marker, Ctrds_AspectW() / g, Ctrds_AspectH() / g);
-			}
-			break;
-		case CTRDS_SET_FXAA:
-			snprintf(line, sizeof(line), "%s FXAA  %s", marker, g_ctrds.fxaa ? "ON" : "OFF");
-			break;
-		case CTRDS_SET_CRT:
-			snprintf(line, sizeof(line), "%s CRT  %s", marker, g_ctrds.crt ? "ON" : "OFF");
-			break;
-		case CTRDS_SET_DITHER:
-			snprintf(line, sizeof(line), "%s DITHER  %s", marker, g_ctrds.dither ? "ON" : "OFF");
-			break;
-		case CTRDS_SET_DRAW_DISTANCE:
-			snprintf(line, sizeof(line), "%s DRAW DISTANCE  %s", marker, g_ctrds.increaseDrawDistance ? "FAR" : "NORMAL");
-			break;
-		case CTRDS_SET_SPEED:
-			snprintf(line, sizeof(line), "%s SPEED  %d%%", marker, g_ctrds.speedMultiplier);
-			break;
-		case CTRDS_SET_TURN:
-			snprintf(line, sizeof(line), "%s TURN  %d%%", marker, g_ctrds.turnMultiplier);
-			break;
-		case CTRDS_SET_JUMP:
-			snprintf(line, sizeof(line), "%s JUMP  %d%%", marker, g_ctrds.jumpMultiplier);
-			break;
-		case CTRDS_SET_GRAVITY:
-			snprintf(line, sizeof(line), "%s GRAVITY  %d%%", marker, g_ctrds.gravityMultiplier);
-			break;
-		case CTRDS_SET_UNLOCK_CHARACTERS:
-			snprintf(line, sizeof(line), "%s UNLOCK CHARACTERS  %s", marker, g_ctrds.unlockAllCharacters ? "ON" : "OFF");
-			break;
-		case CTRDS_SET_UNLOCK_GATES:
-			snprintf(line, sizeof(line), "%s UNLOCK GATES  %s", marker, g_ctrds.unlockAllGates ? "ON" : "OFF");
-			break;
-		case CTRDS_SET_UNLOCK_PORTALS:
-			snprintf(line, sizeof(line), "%s UNLOCK PORTALS  %s", marker, g_ctrds.unlockAllPortals ? "ON" : "OFF");
-			break;
-		case CTRDS_SET_SKIP_INTRO:
-			snprintf(line, sizeof(line), "%s SKIP INTRO  %s", marker, g_ctrds.skipIntro ? "ON" : "OFF");
-			break;
-		case CTRDS_SET_SKIP_HINTS:
-			snprintf(line, sizeof(line), "%s SKIP HINTS  %s", marker, g_ctrds.skipHints ? "ON" : "OFF");
-			break;
-		case CTRDS_SET_EXIT_GAME:
-			snprintf(line, sizeof(line), "%s EXIT GAME", marker);
-			break;
-		default:
-			snprintf(line, sizeof(line), "%s ONLINE  %s", marker, Ctrds_OnlineEnabled() ? "ON" : "OFF");
-			break;
-		}
+		Ctrds_FormatSetting(row, line, sizeof(line));
 
 		DecalFont_DrawLineOT(line, centreX, y, FONT_SMALL, JUSTIFY_CENTER, head);
 		y += 15;
@@ -734,37 +739,96 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 	// puts our panel on top instead.
 	ot = gGT->pushBuffer_UI.ptrOT;
 
-	// Full screen, not boxed to a narrow column: a fixed width cut the list's
-	// own text off the edge of the box on longer rows. Rows/topY are centred
-	// so the list still never runs past the 216px-tall screen.
+	// Within one OT slot the first prim linked is drawn on top, so this goes
+	// front to back: text, highlight bar, panel, frame, then the dimmed screen.
 	{
+		const int visibleRows = 10;
+		const int rowHeight = 15;
 		const s16 centreX = (s16)(SCREEN_WIDTH / 2);
+		const s16 panelW = 420;
+		const s16 panelH = 204;
+		const s16 panelX = (s16)((SCREEN_WIDTH - panelW) / 2);
+		const s16 panelY = (s16)((CTRDS_GAME_HEIGHT - panelH) / 2);
+		const s16 rowsY = (s16)(panelY + 30);
+		struct CtrdsOnlineStatus st;
+		const char *footer = "LEFT/RIGHT CHANGES";
+		char line[96];
+		RECT box;
+		int first = s_ctrdsSetting - visibleRows / 2;
+		int i;
 
-		// All CTRDS_SET_COUNT rows run to ~240px, past the bottom edge on a
-		// plain 216px-tall single screen -- capped and scrolled so the
-		// selected row is always the one that's visible.
-		const int visibleRows = 11;
-		const int contentHeight = visibleRows * 15 + 20;
-		const s16 topY = (s16)((CTRDS_GAME_HEIGHT - contentHeight) / 2);
-
-		// AddPrim prepends, so within one OT slot the FIRST prim linked in this
-		// frame is the LAST one walked at draw time -- i.e. on top. The list text
-		// has to go in before the backing rect, not after, or the (translucent)
-		// rect draws over its own text and dims it.
-		Ctrds_DrawSettingsList(ot, centreX, topY, visibleRows);
-
-		// A flat rect covering the whole screen behind it -- same box the
-		// game's own menu uses (RECTMENU_DrawInnerRect) -- so the list reads as
-		// its own screen instead of blending into whatever is on screen there.
+		if (first > CTRDS_SET_COUNT - visibleRows)
 		{
-			RECT bg;
-
-			bg.x = 0;
-			bg.y = 0;
-			bg.w = SCREEN_WIDTH;
-			bg.h = CTRDS_GAME_HEIGHT;
-			RECTMENU_DrawInnerRect(&bg, 0, ot);
+			first = CTRDS_SET_COUNT - visibleRows;
 		}
+		if (first < 0)
+		{
+			first = 0;
+		}
+
+		DecalFont_DrawLineOT("SETTINGS", centreX, panelY + 6, FONT_BIG, JUSTIFY_CENTER | ORANGE, ot);
+
+		for (i = 0; (i < visibleRows) && (first + i < CTRDS_SET_COUNT); i++)
+		{
+			const int row = first + i;
+			const int color = (row == s_ctrdsSetting) ? WHITE : ORANGE;
+			const s16 y = (s16)(rowsY + i * rowHeight);
+			char *label;
+			char *value;
+
+			// Lines read "M LABEL  VALUE"; drop the marker and split in two.
+			Ctrds_FormatSetting(row, line, sizeof(line));
+			label = line + 2;
+			value = strstr(label, "  ");
+
+			if (value != NULL)
+			{
+				*value = '\0';
+				value += 2;
+
+				// The exact ratio is noise here.
+				if (row == CTRDS_SET_ASPECT && value[0] == 'W')
+				{
+					value[4] = '\0';
+				}
+
+				DecalFont_DrawLineOT(value, panelX + panelW - 16, y, FONT_SMALL, JUSTIFY_RIGHT | color, ot);
+			}
+
+			DecalFont_DrawLineOT(label, panelX + 16, y, FONT_SMALL, color, ot);
+		}
+
+		Ctrds_OnlineGetStatus(&st);
+		if (Ctrds_OnlineEnabled() && (st.message[0] != '\0'))
+		{
+			footer = st.message;
+		}
+		DecalFont_DrawLineOT((char *)footer, centreX, panelY + panelH - 13, FONT_SMALL, JUSTIFY_CENTER | PERIWINKLE, ot);
+
+		// Highlight behind the selected row.
+		box.x = panelX + 8;
+		box.y = (s16)(rowsY + (s_ctrdsSetting - first) * rowHeight - 3);
+		box.w = panelW - 16;
+		box.h = rowHeight - 1;
+		CTR_Box_DrawSolidBox(&box, MakeColor(190, 80, 0), ot);
+
+		box.x = panelX;
+		box.y = panelY;
+		box.w = panelW;
+		box.h = panelH;
+		CTR_Box_DrawSolidBox(&box, MakeColor(24, 20, 28), ot);
+
+		box.x = panelX - 4;
+		box.y = panelY - 3;
+		box.w = panelW + 8;
+		box.h = panelH + 6;
+		CTR_Box_DrawSolidBox(&box, MakeColor(255, 128, 0), ot);
+
+		box.x = 0;
+		box.y = 0;
+		box.w = SCREEN_WIDTH;
+		box.h = CTRDS_GAME_HEIGHT;
+		RECTMENU_DrawInnerRect(&box, 0, ot);
 	}
 }
 
@@ -774,7 +838,7 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 // promise the game state can't yet keep.
 int Ctrds_MenuAvailableHere(void)
 {
-	return Ctrds_OnMainMenu() || Ctrds_InRace();
+	return Ctrds_OnMainMenu();
 }
 
 // PAUSE_2 is one of the four PAUSE_ALL bits retail leaves "unused, debug" --
