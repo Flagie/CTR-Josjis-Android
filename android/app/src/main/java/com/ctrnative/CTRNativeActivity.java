@@ -174,7 +174,31 @@ public class CTRNativeActivity extends SDLActivity {
     /** Applies the gamepad mapping before SDL sees the key. */
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        // The phone's Back asks to quit. A pad's Back/Select still goes to the
+        // game, and the on-screen MENU button bypasses this method.
+        final boolean fromPad = (event.getSource() & android.view.InputDevice.SOURCE_GAMEPAD)
+                == android.view.InputDevice.SOURCE_GAMEPAD;
+        if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_BACK && !fromPad) {
+            if (event.getAction() == android.view.KeyEvent.ACTION_UP && !event.isCanceled()) {
+                confirmExit();
+            }
+            return true;
+        }
         return super.dispatchKeyEvent(CTRGamepadMapping.remap(this, event));
+    }
+
+    private android.app.AlertDialog exitDialog;
+
+    private void confirmExit() {
+        if (exitDialog != null && exitDialog.isShowing()) {
+            return;
+        }
+        exitDialog = new android.app.AlertDialog.Builder(this,
+                android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setMessage("Keluar dari game?")
+                .setPositiveButton("Ya", (d, which) -> exitGame())
+                .setNegativeButton("Tidak", null)
+                .show();
     }
 
     private void updateTouchControls() {

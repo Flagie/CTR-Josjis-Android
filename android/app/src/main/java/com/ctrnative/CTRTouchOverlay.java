@@ -305,8 +305,12 @@ public class CTRTouchOverlay extends View {
         if (editMode) {
             return true;
         }
-        if (menuOnly || b.bit == BTN_MENU) {
-            return menuOnly && b.bit == BTN_MENU;
+        // MENU shows while driving, and is the only button in pad mode.
+        if (b.bit == BTN_MENU) {
+            return menuOnly || raceMode;
+        }
+        if (menuOnly) {
+            return false;
         }
         return raceMode || b.bit == BTN_CROSS || b.bit == BTN_TRIANGLE || b.bit == BTN_START;
     }
