@@ -420,7 +420,7 @@ int RB_CrateWeapon_LInC(struct Instance *crateInst, struct Thread *collidingTh, 
 	struct Thread *crateThread;
 
 #if defined(CTR_NATIVE)
-	if (!RB_FairPlay_AllowCrate(crateInst))
+	if (g_ctrds.turboMaskOnly && ((crateInst == NULL) || ((crateInst->flags & HIDE_MODEL) != 0)))
 	{
 		return 0;
 	}
