@@ -71,6 +71,37 @@ public class CTRTouchOverlay extends View {
             v.vibrate(HAPTIC_MS[level]);
         }
     }
+    private static final int[] SHOCK_AMPLITUDE = { 0, 80, 160, 255 };
+
+    /** Strength of the hit/crash vibration, same names as HAPTIC_NAMES. */
+    static int shockLevel(Context context) {
+        return context.getSharedPreferences("haptic", Context.MODE_PRIVATE)
+                .getInt("shock", 2);
+    }
+
+    static void setShockLevel(Context context, int level) {
+        context.getSharedPreferences("haptic", Context.MODE_PRIVATE)
+                .edit().putInt("shock", level).apply();
+    }
+
+    /** Vibrates for ms at the chosen shock strength; scale is the game's 0..1. */
+    @SuppressWarnings("deprecation")
+    static void shock(Context context, float scale, int ms) {
+        final int level = shockLevel(context);
+        final android.os.Vibrator v =
+                (android.os.Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        if (level <= 0 || level >= SHOCK_AMPLITUDE.length || v == null || !v.hasVibrator()) {
+            return;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 26 && v.hasAmplitudeControl()) {
+            v.vibrate(android.os.VibrationEffect.createOneShot(ms,
+                    Math.max(1, Math.round(SHOCK_AMPLITUDE[level] * scale))));
+        } else {
+            // No amplitude control: strength can only be expressed as length.
+            v.vibrate(Math.max(10, ms * level / 3));
+        }
+    }
+
     private boolean menuOnly = false;
 
     static boolean menuButtonWithPad(Context context) {

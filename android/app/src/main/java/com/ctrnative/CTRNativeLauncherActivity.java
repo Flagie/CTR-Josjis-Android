@@ -289,6 +289,11 @@ public final class CTRNativeLauncherActivity extends Activity {
                 + CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.hapticLevel(this)];
     }
 
+    private String shockLabel() {
+        return "Getar saat kena: "
+                + CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.shockLevel(this)];
+    }
+
     private String padUiLabel() {
         return "Saat gamepad terhubung: " + (CTRTouchOverlay.menuButtonWithPad(this)
                 ? "hanya tombol MENU" : "sembunyikan semua");
@@ -326,6 +331,17 @@ public final class CTRNativeLauncherActivity extends Activity {
             CTRTouchOverlay.buzz(this); // feel the new strength right away
         });
         page.addView(hapticButton, stacked(8));
+
+        Button shockButton = new Button(this);
+        skin(shockButton, false);
+        shockButton.setText(shockLabel());
+        shockButton.setOnClickListener(view -> {
+            CTRTouchOverlay.setShockLevel(this, (CTRTouchOverlay.shockLevel(this) + 1)
+                    % CTRTouchOverlay.HAPTIC_NAMES.length);
+            shockButton.setText(shockLabel());
+            CTRTouchOverlay.shock(this, 1f, 250); // feel the new strength right away
+        });
+        page.addView(shockButton, stacked(8));
 
         Button padButton = new Button(this);
         skin(padButton, false);

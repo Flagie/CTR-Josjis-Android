@@ -55,6 +55,7 @@ public class CTRNativeActivity extends SDLActivity {
         enterImmersiveMode();
 
         startTouchControls();
+        shockHandler = new Handler(Looper.getMainLooper());
 
         // Open the panel now rather than waiting for the first EndScene: the
         // boot splash presents VRAM directly and never reaches that path, so the
@@ -164,6 +165,42 @@ public class CTRNativeActivity extends SDLActivity {
         }
     }
 
+    private Handler shockHandler;
+
+    /** Turns the game's pad motor values into phone vibration. */
+    private final Runnable shockPoll = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                final int motors = nativeShock();
+                final boolean small = (motors & 0x100) != 0;
+                final int large = motors & 0xFF;
+                if (small || large != 0) {
+                    // Slightly longer than the poll so a sustained shock has no gaps.
+                    CTRTouchOverlay.shock(CTRNativeActivity.this,
+                            small ? 1f : Math.max(0.35f, large / 255f), 60);
+                }
+            } catch (UnsatisfiedLinkError e) {
+                // native not up yet
+            }
+            shockHandler.postDelayed(this, 40);
+        }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        shockHandler.removeCallbacks(shockPoll);
+        shockHandler.postDelayed(shockPoll, 3000);
+    }
+
+    @Override
+    protected void onPause() {
+        shockHandler.removeCallbacks(shockPoll);
+        super.onPause();
+    }
+
+    private static native int nativeShock();
     private static native int nativeInRace();
     private static native int nativeOnMainMenu();
 
