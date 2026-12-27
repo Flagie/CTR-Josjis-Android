@@ -42,6 +42,31 @@ u8 MM_TransitionInOut(struct TransitionMeta *meta, int framesPassed, int numFram
 	return allTransitionsDone;
 }
 
+// Retail rows plus OPTIONS (opens the port's settings list) under HIGH SCORE.
+// Kept outside D230, whose layout is fixed.
+static struct MenuRow s_rowsMainMenuOptions[] = {
+    {0x4C, 0, 1, 0, 0},
+    {0x4D, 0, 2, 1, 1},
+    {0x4E, 1, 3, 2, 2},
+    {0x4F, 2, 4, 3, 3},
+    {0x50, 3, 5, 4, 4},
+    {0x51, 4, 6, 5, 5},
+    {LNG_OPTIONS, 5, 6, 6, 6},
+    {RECTMENU_STRING_NONE},
+};
+
+static struct MenuRow s_rowsMainMenuScrapbookOptions[] = {
+    {0x4C, 0, 1, 0, 0},
+    {0x4D, 0, 2, 1, 1},
+    {0x4E, 1, 3, 2, 2},
+    {0x4F, 2, 4, 3, 3},
+    {0x50, 3, 5, 4, 4},
+    {0x51, 4, 6, 5, 5},
+    {0x234, 5, 7, 6, 6},
+    {LNG_OPTIONS, 6, 7, 7, 7},
+    {RECTMENU_STRING_NONE},
+};
+
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x800acff4-0x800ad448.
 void MM_MenuProc_Main(struct RectMenu *mainMenu)
 {
@@ -51,6 +76,11 @@ void MM_MenuProc_Main(struct RectMenu *mainMenu)
 	if (CHECK_ADV_BIT(sdata->gameProgress.unlocks, GAME_UNLOCK_BIT_SCRAPBOOK))
 	{
 		mainMenu->rows = &D230.rowsMainMenuWithScrapbook[0];
+	}
+
+	if (Ctrds_Enabled())
+	{
+		mainMenu->rows = CHECK_ADV_BIT(sdata->gameProgress.unlocks, GAME_UNLOCK_BIT_SCRAPBOOK) ? s_rowsMainMenuScrapbookOptions : s_rowsMainMenuOptions;
 	}
 
 	MM_ParseCheatCodes();
@@ -135,6 +165,13 @@ void MM_MenuProc_Main(struct RectMenu *mainMenu)
 	// if row is negative, do nothing
 	if ((mainMenu->rowSelected) < 0)
 	{
+		return;
+	}
+
+	// Open the settings list without leaving the main menu.
+	if (mainMenu->rows[mainMenu->rowSelected].stringIndex == LNG_OPTIONS)
+	{
+		Ctrds_ToggleMenu();
 		return;
 	}
 
