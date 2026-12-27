@@ -47,6 +47,12 @@ public class CTRTouchOverlay extends View {
         final int bit;
         final String caption;
         int pointerId = -1;
+        /** Also pressed by the thumb that is holding X. */
+        boolean slid;
+
+        boolean down() {
+            return pointerId >= 0 || slid;
+        }
 
         Btn(int bit, String caption) {
             this.bit = bit;
@@ -156,6 +162,7 @@ public class CTRTouchOverlay extends View {
         for (Btn b : buttons) {
             if (!isShown(b)) {
                 b.pointerId = -1;
+                b.slid = false;
             }
         }
         push();
@@ -186,21 +193,79 @@ public class CTRTouchOverlay extends View {
         canvas.drawCircle(knobX, knobY, knobR, fill);
 
         for (Btn b : buttons) {
-            if (!isShown(b)) {
-                continue;
+            if (isShown(b)) {
+                drawButton(canvas, b);
             }
-
-            final boolean down = b.pointerId >= 0;
-
-            fill.setColor(down ? Color.argb(170, 255, 210, 120) : Color.argb(60, 0, 0, 0));
-            canvas.drawCircle(b.cx, b.cy, b.r, fill);
-            canvas.drawCircle(b.cx, b.cy, b.r, ring);
-
-            // Vertically centre the caption on the button.
-            final Paint.FontMetrics fm = label.getFontMetrics();
-            final float baseline = b.cy - (fm.ascent + fm.descent) * 0.5f;
-            canvas.drawText(b.caption, b.cx, baseline, label);
         }
+    }
+
+    /** PlayStation colours for the face buttons, orange for the rest. */
+    private static int tint(int bit) {
+        switch (bit) {
+        case BTN_CROSS:    return Color.rgb(110, 165, 255);
+        case BTN_CIRCLE:   return Color.rgb(255, 100, 100);
+        case BTN_SQUARE:   return Color.rgb(240, 130, 215);
+        case BTN_TRIANGLE: return Color.rgb(80, 220, 160);
+        default:           return Color.rgb(255, 150, 60);
+        }
+    }
+
+    private void drawButton(Canvas canvas, Btn b) {
+        final boolean down = b.down();
+        final int color = tint(b.bit);
+        final boolean face = b.bit == BTN_CROSS || b.bit == BTN_CIRCLE
+                || b.bit == BTN_SQUARE || b.bit == BTN_TRIANGLE;
+        final boolean small = b.bit == BTN_START || b.bit == BTN_SELECT;
+
+        // Round face buttons; pills for shoulders and START/SELECT.
+        final float halfW = face ? b.r : b.r * (small ? 1.45f : 1.15f);
+        final float halfH = face ? b.r : b.r * (small ? 0.62f : 0.72f);
+        final float corner = halfH;
+        final android.graphics.RectF box = new android.graphics.RectF(
+                b.cx - halfW, b.cy - halfH, b.cx + halfW, b.cy + halfH);
+
+        fill.setColor(down ? (color & 0x00FFFFFF) | 0xC8000000 : Color.argb(105, 20, 18, 28));
+        canvas.drawRoundRect(box, corner, corner, fill);
+
+        final float stroke = ring.getStrokeWidth();
+        ring.setColor((color & 0x00FFFFFF) | (down ? 0xFF000000 : 0xC0000000));
+        ring.setStrokeWidth(stroke * 1.6f);
+        canvas.drawRoundRect(box, corner, corner, ring);
+
+        ring.setColor(down ? Color.WHITE : color);
+        ring.setStrokeWidth(stroke * 2.2f);
+        ring.setStrokeJoin(Paint.Join.ROUND);
+        ring.setStrokeCap(Paint.Cap.ROUND);
+
+        // Symbols are drawn as shapes so they do not depend on the phone's font.
+        final float d = b.r * 0.36f;
+        if (b.bit == BTN_CROSS) {
+            canvas.drawLine(b.cx - d, b.cy - d, b.cx + d, b.cy + d, ring);
+            canvas.drawLine(b.cx - d, b.cy + d, b.cx + d, b.cy - d, ring);
+        } else if (b.bit == BTN_CIRCLE) {
+            canvas.drawCircle(b.cx, b.cy, d * 1.15f, ring);
+        } else if (b.bit == BTN_SQUARE) {
+            canvas.drawRect(b.cx - d, b.cy - d, b.cx + d, b.cy + d, ring);
+        } else if (b.bit == BTN_TRIANGLE) {
+            final android.graphics.Path path = new android.graphics.Path();
+            path.moveTo(b.cx, b.cy - d * 1.25f);
+            path.lineTo(b.cx + d * 1.15f, b.cy + d * 0.8f);
+            path.lineTo(b.cx - d * 1.15f, b.cy + d * 0.8f);
+            path.close();
+            canvas.drawPath(path, ring);
+        } else {
+            final float size = label.getTextSize();
+            label.setTextSize(small ? size * 0.7f : size);
+            label.setColor(Color.WHITE);
+            label.setFakeBoldText(true);
+            final Paint.FontMetrics fm = label.getFontMetrics();
+            canvas.drawText(b.caption, b.cx, b.cy - (fm.ascent + fm.descent) * 0.5f, label);
+            label.setTextSize(size);
+        }
+
+        // Restore the shared paint for the stick.
+        ring.setStrokeWidth(stroke);
+        ring.setColor(Color.argb(150, 255, 255, 255));
     }
 
     @Override
@@ -232,6 +297,7 @@ public class CTRTouchOverlay extends View {
                     claim(id, event.getX(i), event.getY(i));
                 }
             }
+            updateSlide(event);
             break;
         }
 
@@ -275,6 +341,26 @@ public class CTRTouchOverlay extends View {
         }
     }
 
+    /**
+     * The thumb holding X can roll or slide onto another face button and press
+     * both, so firing does not mean letting go of the gas.
+     */
+    private void updateSlide(MotionEvent event) {
+        int index = -1;
+        for (Btn b : buttons) {
+            if (b.bit == BTN_CROSS && b.pointerId >= 0) {
+                index = event.findPointerIndex(b.pointerId);
+            }
+        }
+
+        for (Btn b : buttons) {
+            final boolean other = b.bit == BTN_CIRCLE || b.bit == BTN_SQUARE
+                    || b.bit == BTN_TRIANGLE;
+            b.slid = other && index >= 0 && isShown(b)
+                    && b.contains(event.getX(index), event.getY(index));
+        }
+    }
+
     /** Whether this pointer currently owns a button or the stick. */
     private boolean isClaimed(int pointerId) {
         if (pointerId == stickPointerId) {
@@ -291,6 +377,15 @@ public class CTRTouchOverlay extends View {
     }
 
     private void release(int pointerId) {
+        for (Btn b : buttons) {
+            // Lifting the X thumb drops whatever it had slid onto.
+            if (pointerId < 0 || (b.bit == BTN_CROSS && b.pointerId == pointerId)) {
+                for (Btn other : buttons) {
+                    other.slid = false;
+                }
+            }
+        }
+
         for (Btn b : buttons) {
             if (pointerId < 0 || b.pointerId == pointerId) {
                 b.pointerId = -1;
@@ -323,7 +418,7 @@ public class CTRTouchOverlay extends View {
         int mask = ALL_RELEASED;
 
         for (Btn b : buttons) {
-            if (b.pointerId >= 0) {
+            if (b.down()) {
                 mask &= ~b.bit;
             }
         }
