@@ -9,7 +9,7 @@
 #include <psx/libgte.h>
 
 int NativeGpu_PgxpEnabled(void);
-void Pgxp_PushVertex(int sx, int sy, float w, int szLow);
+void Pgxp_PushVertex(int sx, int sy, float w, float dx, float dy, int szLow);
 
 GTERegisters gteRegs;
 
@@ -334,7 +334,29 @@ internal int GTE_RotTransPers(int idx, int lm)
 		const double zv = ((double)((s64)C2_TRZ << 12) + (double)C2_R31 * (double)VX(idx) + (double)C2_R32 * (double)VY(idx) +
 		                   (double)C2_R33 * (double)VZ(idx)) / 4096.0;
 
-		Pgxp_PushVertex(C2_SX2, C2_SY2, (float)((zv < (h * 0.5)) ? (h * 0.5) : zv), (int)(u16)C2_SZ3);
+		// Sub-pixel remainder for SMOOTH GEOMETRY. Saturated or near-plane
+		// vertices differ by more than rounding can explain: leave those alone.
+		double dx = 0.0;
+		double dy = 0.0;
+
+		if (zv >= (h * 0.5))
+		{
+			const double xv = ((double)((s64)C2_TRX << 12) + (double)C2_R11 * (double)VX(idx) + (double)C2_R12 * (double)VY(idx) +
+			                   (double)C2_R13 * (double)VZ(idx)) / 4096.0;
+			const double yv = ((double)((s64)C2_TRY << 12) + (double)C2_R21 * (double)VX(idx) + (double)C2_R22 * (double)VY(idx) +
+			                   (double)C2_R23 * (double)VZ(idx)) / 4096.0;
+
+			dx = (double)C2_OFX / 65536.0 + xv * h / zv - (double)C2_SX2;
+			dy = (double)C2_OFY / 65536.0 + yv * h / zv - (double)C2_SY2;
+
+			if ((dx < -2.0) || (dx > 2.0) || (dy < -2.0) || (dy > 2.0))
+			{
+				dx = 0.0;
+				dy = 0.0;
+			}
+		}
+
+		Pgxp_PushVertex(C2_SX2, C2_SY2, (float)((zv < (h * 0.5)) ? (h * 0.5) : zv), (float)dx, (float)dy, (int)(u16)C2_SZ3);
 	}
 
 	return h_over_sz3;

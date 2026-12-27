@@ -1010,6 +1010,7 @@ typedef struct
 	GLint psxTextureOutputStpLoc;
 	GLint ditherEnableLoc;
 	GLint pgxpModeLoc;
+	GLint pgxpSmoothLoc;
 } GTEShader;
 
 internal int NativeRenderer_Shader_CheckShaderStatus(GLuint shader);
@@ -1033,6 +1034,7 @@ global_variable GTEShader s_gteShader32Rgba;
 GLint u_projectionLoc;
 GLint u_bilinearFilterLoc;
 GLint u_pgxpModeLoc;
+GLint u_pgxpSmoothLoc;
 GLint u_texelSizeLoc;
 GLint u_psxSemiTransPassLoc;
 GLint u_psxDrawMaskSetLoc;
@@ -1212,18 +1214,20 @@ const char *gte_shader_32_rgba = "	uniform sampler2D s_texture;\n"
 // stay affine). Using it as clip w makes the rasteriser interpolate v_texcoord
 // perspective-correctly while the screen position is unchanged.
 #define GTE_PERSPECTIVE_CORRECTION                                                      \
-	"	float grW = ((pgxpMode != 0) && (a_pgxp > 0.0)) ? a_pgxp : 1.0;\n"          \
-	"	vec4 grOrtho = Projection * vec4(a_position.xy, 0.0, 1.0);\n"                   \
-	"	gl_Position = Projection * vec4(a_position.xy * grW, 0.0, grW);\n"
+	"	float grW = ((pgxpMode != 0) && (a_pgxp.x > 0.0)) ? a_pgxp.x : 1.0;\n"          \
+	"	vec2 grPos = a_position.xy + ((pgxpSmooth != 0) ? a_pgxp.yz : vec2(0.0));\n" \
+	"	vec4 grOrtho = Projection * vec4(grPos, 0.0, 1.0);\n"                          \
+	"	gl_Position = Projection * vec4(grPos * grW, 0.0, grW);\n"
 
 #define GTE_VERTEX_SHADER                                                                                          \
 	"	attribute vec4 a_position;\n"                                                                                \
 	"	attribute vec4 a_texcoord; // uv, color multiplier, dither\n"                                                \
 	"	attribute vec4 a_color;\n"                                                                                   \
 	"	attribute vec4 a_extra; // texcoord.xy ofs, unused.xy\n"                                                     \
-	"	attribute float a_pgxp; // PGXP: view depth, 0 = no high-precision source\n"                                    \
+	"	attribute vec3 a_pgxp; // PGXP: view depth (0 = none), sub-pixel x, y\n"                                    \
 	"	uniform mat4 Projection;\n"                                                                                  \
 	"	uniform int pgxpMode;\n"                                                                                     \
+	"	uniform int pgxpSmooth;\n"                                                                                     \
 	"	const vec2 c_UVFudge = vec2(0.00025, 0.00025);\n"                                                            \
 	"	void main() {\n"                                                                                             \
 	"		VS_DITHER = a_position.xy;\n"                                                                           \
@@ -1434,6 +1438,7 @@ internal void NativeRenderer_CompilePSXShader(GTEShader *sh, const char *source)
 
 	sh->bilinearFilterLoc = glGetUniformLocation(sh->shader, "bilinearFilter");
 	sh->pgxpModeLoc = glGetUniformLocation(sh->shader, "pgxpMode");
+	sh->pgxpSmoothLoc = glGetUniformLocation(sh->shader, "pgxpSmooth");
 	sh->projectionLoc = glGetUniformLocation(sh->shader, "Projection");
 	sh->texelSizeLoc = glGetUniformLocation(sh->shader, "texelSize");
 	sh->texLoc = glGetUniformLocation(sh->shader, "s_texture");
@@ -1760,9 +1765,9 @@ int NativeRenderer_InitialisePSX(void)
 
 			// PGXP side channel: one float (view depth) per vertex, parallel to the vertex buffer.
 			glBindBuffer(GL_ARRAY_BUFFER, s_glPgxpBuffer[i]);
-			glBufferData(GL_ARRAY_BUFFER, sizeof(float) * MAX_VERTEX_BUFFER_SIZE, NULL, GL_DYNAMIC_DRAW);
+			glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * MAX_VERTEX_BUFFER_SIZE, NULL, GL_DYNAMIC_DRAW);
 			glEnableVertexAttribArray(a_pgxp);
-			glVertexAttribPointer(a_pgxp, 1, GL_FLOAT, GL_FALSE, sizeof(float), (void *)0);
+			glVertexAttribPointer(a_pgxp, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
 		}
 
 		glBindVertexArray(0);
@@ -1885,6 +1890,7 @@ void NativeRenderer_SetTexture(TextureID texture, TexFormat texFormat)
 		NativeRenderer_SetShader(s_gteShader4.shader);
 		u_bilinearFilterLoc = s_gteShader4.bilinearFilterLoc;
 		u_pgxpModeLoc = s_gteShader4.pgxpModeLoc;
+		u_pgxpSmoothLoc = s_gteShader4.pgxpSmoothLoc;
 		u_projectionLoc = s_gteShader4.projectionLoc;
 		u_texelSizeLoc = -1;
 		u_psxSemiTransPassLoc = s_gteShader4.psxSemiTransPassLoc;
@@ -1896,6 +1902,7 @@ void NativeRenderer_SetTexture(TextureID texture, TexFormat texFormat)
 		NativeRenderer_SetShader(s_gteShader8.shader);
 		u_bilinearFilterLoc = s_gteShader8.bilinearFilterLoc;
 		u_pgxpModeLoc = s_gteShader8.pgxpModeLoc;
+		u_pgxpSmoothLoc = s_gteShader8.pgxpSmoothLoc;
 		u_projectionLoc = s_gteShader8.projectionLoc;
 		u_texelSizeLoc = -1;
 		u_psxSemiTransPassLoc = s_gteShader8.psxSemiTransPassLoc;
@@ -1907,6 +1914,7 @@ void NativeRenderer_SetTexture(TextureID texture, TexFormat texFormat)
 		NativeRenderer_SetShader(s_gteShader16.shader);
 		u_bilinearFilterLoc = s_gteShader16.bilinearFilterLoc;
 		u_pgxpModeLoc = s_gteShader16.pgxpModeLoc;
+		u_pgxpSmoothLoc = s_gteShader16.pgxpSmoothLoc;
 		u_projectionLoc = s_gteShader16.projectionLoc;
 		u_texelSizeLoc = -1;
 		u_psxSemiTransPassLoc = s_gteShader16.psxSemiTransPassLoc;
@@ -1918,6 +1926,7 @@ void NativeRenderer_SetTexture(TextureID texture, TexFormat texFormat)
 		NativeRenderer_SetShader(s_gteShader32Rgba.shader);
 		u_bilinearFilterLoc = s_gteShader32Rgba.bilinearFilterLoc;
 		u_pgxpModeLoc = s_gteShader32Rgba.pgxpModeLoc;
+		u_pgxpSmoothLoc = s_gteShader32Rgba.pgxpSmoothLoc;
 		u_projectionLoc = s_gteShader32Rgba.projectionLoc;
 		u_texelSizeLoc = s_gteShader32Rgba.texelSizeLoc;
 		u_psxSemiTransPassLoc = s_gteShader32Rgba.psxSemiTransPassLoc;
@@ -1946,7 +1955,11 @@ void NativeRenderer_SetTexture(TextureID texture, TexFormat texFormat)
 	}
 	if (u_pgxpModeLoc >= 0)
 	{
-		glUniform1i(u_pgxpModeLoc, NativeGpu_PgxpEnabled());
+		glUniform1i(u_pgxpModeLoc, g_ctrds.pgxpTextures != 0);
+	}
+	if (u_pgxpSmoothLoc >= 0)
+	{
+		glUniform1i(u_pgxpSmoothLoc, g_ctrds.smoothGeometry != 0);
 	}
 	NativeRenderer_SetPSXTextureSemiTransPass(0);
 
@@ -3055,7 +3068,7 @@ void NativeRenderer_UpdateVertexBuffer(const GrVertex *vertices, int num_vertice
 	glBindBuffer(GL_ARRAY_BUFFER, s_glVertexBuffer[bufferIndex]);
 	glBufferSubData(GL_ARRAY_BUFFER, 0, num_vertices * sizeof(GrVertex), vertices);
 	glBindBuffer(GL_ARRAY_BUFFER, s_glPgxpBuffer[bufferIndex]);
-	glBufferSubData(GL_ARRAY_BUFFER, 0, num_vertices * sizeof(float), pgxpVertices);
+	glBufferSubData(GL_ARRAY_BUFFER, 0, num_vertices * 3 * sizeof(float), pgxpVertices);
 	NativePerf_EndScope(NATIVE_PERF_BUCKET_RENDERER_VERTEX_UPLOAD);
 }
 

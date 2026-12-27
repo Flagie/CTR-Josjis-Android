@@ -157,6 +157,7 @@ typedef struct
 	u32 seq;      // monotonic push sequence
 	u16 szLow;    // raw SZ register value (depth key for binding)
 	float w; // view-space depth (SZ units)
+	float dx, dy; // sub-pixel remainder lost by the integer SX/SY
 } PgxpCachedVertex;
 
 #define PGXP_CACHE_SIZE (65536)
@@ -186,6 +187,7 @@ typedef struct
 	s16 sx, sy;       // low-precision values as stored (validated at draw)
 	u16 valid;
 	float w; // view-space depth (SZ units)
+	float dx, dy;
 } PgxpShadowEntry;
 
 // Table A: a posScreen field address -> the transform bound to it right after
@@ -198,6 +200,7 @@ typedef struct
 	u16 valid;
 	u16 gen; // epoch of the bind (the chain must consume it promptly)
 	float w; // view-space depth (SZ units)
+	float dx, dy;
 } PgxpTransformEntry;
 
 internal PgxpCachedVertex s_pgxpCache[PGXP_CACHE_SIZE];
@@ -213,8 +216,13 @@ internal uintptr_t s_pgxpPackedSrc = 0;
 internal u32 s_pgxpPackedSrcValue = 0;
 
 // Per-vertex side channel uploaded next to the vertex buffer: the view depth.
-// 0 means "no high-precision source, stay affine".
-internal float s_pgxpVertexData[MAX_VERTEX_BUFFER_SIZE];
+// w == 0 means "no high-precision source, stay affine"; dx/dy == 0 means
+// "leave the vertex on its PSX pixel".
+typedef struct
+{
+	float w, dx, dy;
+} PgxpVertexData;
+internal PgxpVertexData s_pgxpVertexData[MAX_VERTEX_BUFFER_SIZE];
 
 // Coverage counters for the periodic log line (only advanced while PGXP is on).
 // vertices: bound by address / by coordinate fallback / proven non-transform / unbound.
@@ -258,7 +266,8 @@ internal int s_pgxpShadowOverwritten = 0; // set by Pgxp_LookupShadow when it re
 
 int NativeGpu_PgxpEnabled(void)
 {
-	return g_ctrds.pgxpTextures != 0;
+	// Either feature needs the vertex tracking.
+	return (g_ctrds.pgxpTextures != 0) || (g_ctrds.smoothGeometry != 0);
 }
 
 internal u32 Pgxp_AddrHash(const void *addr)
@@ -342,6 +351,8 @@ void Pgxp_NoteTransformStore(void *field, u32 packed, int szLow)
 		e->sx = sx;
 		e->sy = sy;
 		e->w = best->w;
+		e->dx = best->dx;
+		e->dy = best->dy;
 		e->valid = 1;
 		e->gen = (u16)s_pgxpEpoch;
 	}
@@ -412,6 +423,8 @@ void Pgxp_NotePrimWrite(void *dstField, const void *srcField, u32 packed, int sz
 			e->sx = sx;
 			e->sy = sy;
 			e->w = s->w;
+			e->dx = s->dx;
+			e->dy = s->dy;
 			e->valid = 1;
 		}
 		return;
@@ -424,6 +437,8 @@ void Pgxp_NotePrimWrite(void *dstField, const void *srcField, u32 packed, int sz
 		e->sx = sx;
 		e->sy = sy;
 		e->w = best->w;
+		e->dx = best->dx;
+		e->dy = best->dy;
 		e->valid = 1;
 	}
 
@@ -464,7 +479,7 @@ void Pgxp_NoteSxyStore(const void *addrField, u32 packedSxy, int szLow)
 }
 
 // Returns 1 on a bound hit, -1 on a proven non-transform field, 0 when there is no binding.
-internal int Pgxp_LookupShadow(const void *v, float *w)
+internal int Pgxp_LookupShadow(const void *v, PgxpVertexData *out)
 {
 	const PgxpShadowEntry *e = &s_pgxpShadow[Pgxp_AddrHash(v) & (PGXP_SHADOW_SIZE - 1)];
 
@@ -486,7 +501,9 @@ internal int Pgxp_LookupShadow(const void *v, float *w)
 		return 0;
 	}
 
-	*w = e->w;
+	out->w = e->w;
+	out->dx = e->dx;
+	out->dy = e->dy;
 	return 1;
 }
 
@@ -509,7 +526,7 @@ void Pgxp_AdvanceEpoch(void)
 // Called from the GTE perspective transform with the unclamped view depth (w,
 // in SZ units). The integer registers are the PSX
 // result; this is only the side channel.
-void Pgxp_PushVertex(int sx, int sy, float w, int szLow)
+void Pgxp_PushVertex(int sx, int sy, float w, float dx, float dy, int szLow)
 {
 	// w is the view-space depth and must stay positive for the renderer's
 	// perspective divide.
@@ -565,12 +582,14 @@ void Pgxp_PushVertex(int sx, int sy, float w, int szLow)
 	v->seq = ++s_pgxpPushSeq;
 	v->szLow = (u16)szLow;
 	v->w = w;
+	v->dx = dx;
+	v->dy = dy;
 }
 
 // Coordinate fallback: EXACT match only (a +-1px tolerance matched unrelated
 // geometry in the dense pool and smeared textures). Returns 1 on a hit (fills
 // *w), 0 on a miss, 3 on an ambiguous pixel and 4 on a stale entry.
-internal int Pgxp_LookupVertex(int x, int y, float *w)
+internal int Pgxp_LookupVertex(int x, int y, PgxpVertexData *out)
 {
 	const PgxpCachedVertex *set = &s_pgxpCache[(Pgxp_CoordHash((s16)x, (s16)y) & (PGXP_CACHE_SETS - 1)) * PGXP_CACHE_WAYS];
 	int refusal = 0;
@@ -602,7 +621,9 @@ internal int Pgxp_LookupVertex(int x, int y, float *w)
 			continue;
 		}
 
-		*w = v->w;
+		out->w = v->w;
+		out->dx = v->dx;
+		out->dy = v->dy;
 		return 1;
 	}
 
@@ -618,7 +639,7 @@ internal void Pgxp_Mark2D(int base, int count)
 
 	for (int i = 0; i < count; i++)
 	{
-		s_pgxpVertexData[base + i] = 0.0f;
+		s_pgxpVertexData[base + i] = (PgxpVertexData){0.0f, 0.0f, 0.0f};
 	}
 }
 
@@ -639,13 +660,13 @@ internal void Pgxp_Mark2DPrim(int base, int count)
 // K contested, S stale (the last four are misses).
 internal char Pgxp_FillVertex(int index, VERTTYPE *p)
 {
-	float w = 0.0f;
+	PgxpVertexData data = {0.0f, 0.0f, 0.0f};
 	char status = 'A';
 
 	// Address-keyed provenance first: exact, no coordinate matching involved.
 	// A proven non-transform field (-1) stays affine and blocks the fallback.
 	s_pgxpShadowOverwritten = 0;
-	const int shadow = Pgxp_LookupShadow(p, &w);
+	const int shadow = Pgxp_LookupShadow(p, &data);
 
 	if (shadow == 1)
 	{
@@ -658,7 +679,7 @@ internal char Pgxp_FillVertex(int index, VERTTYPE *p)
 	}
 	else
 	{
-		const int coord = Pgxp_LookupVertex(p[0], p[1], &w);
+		const int coord = Pgxp_LookupVertex(p[0], p[1], &data);
 
 		if (coord == 1)
 		{
@@ -667,7 +688,6 @@ internal char Pgxp_FillVertex(int index, VERTTYPE *p)
 		}
 		else
 		{
-			w = 0.0f;
 			s_pgxpStats.vtxMiss++;
 			status = (coord == 3) ? 'K' : (coord == 4) ? 'S' : s_pgxpShadowOverwritten ? 'O' : 'N';
 
@@ -689,7 +709,7 @@ internal char Pgxp_FillVertex(int index, VERTTYPE *p)
 		}
 	}
 
-	s_pgxpVertexData[index] = w;
+	s_pgxpVertexData[index] = data;
 	return status;
 }
 
@@ -705,9 +725,12 @@ internal void Pgxp_RequireConsistent(int base, int count)
 {
 	for (int i = 0; i < count; i++)
 	{
-		if (s_pgxpVertexData[base + i] == 0.0f)
+		if (s_pgxpVertexData[base + i].w == 0.0f)
 		{
-			Pgxp_Mark2D(base, count);
+			for (int k = 0; k < count; k++)
+			{
+				s_pgxpVertexData[base + k].w = 0.0f;
+			}
 			s_pgxpStats.primDemoted++;
 			s_pgxpStats.kindPrims[s_pgxpKind]++;
 			s_pgxpStats.kindDemoted[s_pgxpKind]++;
@@ -1730,7 +1753,7 @@ void DrawAllSplits()
 #endif
 
 	// next code ideally should be called before EndScene
-	NativeRenderer_UpdateVertexBuffer(s_gpu.vertexBuffer, s_gpu.vertexIndex, s_pgxpVertexData);
+	NativeRenderer_UpdateVertexBuffer(s_gpu.vertexBuffer, s_gpu.vertexIndex, &s_pgxpVertexData[0].w);
 
 	for (int i = 1; i <= s_gpu.splitIndex; i++)
 	{
