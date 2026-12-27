@@ -30,6 +30,14 @@ enum CtrdsRetailAnchors
 
 struct CtrdsLayout g_ctrds = {
     .mode = CTRDS_SECOND_SCREEN,
+    .customCharEnabled = 0,
+    .customCharModel = -1,
+    .customCharIcon = -1,
+    .customCharEngine = -1,
+    .customCharSpeed = 100,
+    .customCharTurn = 100,
+    .customCharJump = 100,
+    .customCharGravity = 100,
     .tallFramebuffer = 0,
     .fbHeight = CTRDS_FB_HEIGHT,
     .fbPitch = CTRDS_FB_PITCH,
@@ -393,6 +401,15 @@ void Ctrds_SaveConfig(void)
 	fprintf(f, "debug_magenta=%d\n", g_ctrds.debugMagenta);
 	fprintf(f, "debug_no_feedback=%d\n", g_ctrds.debugNoFeedback);
 	fprintf(f, "debug_no_heat=%d\n", g_ctrds.debugNoHeat);
+	fprintf(f, "custom_char_enabled=%d\n", g_ctrds.customCharEnabled);
+	fprintf(f, "custom_char_model=%d\n", g_ctrds.customCharModel);
+	fprintf(f, "custom_char_icon=%d\n", g_ctrds.customCharIcon);
+	fprintf(f, "custom_char_engine=%d\n", g_ctrds.customCharEngine);
+	fprintf(f, "custom_char_speed=%d\n", g_ctrds.customCharSpeed);
+	fprintf(f, "custom_char_turn=%d\n", g_ctrds.customCharTurn);
+	fprintf(f, "custom_char_jump=%d\n", g_ctrds.customCharJump);
+	fprintf(f, "custom_char_gravity=%d\n", g_ctrds.customCharGravity);
+	fprintf(f, "turbo_mask_only=%d\n", g_ctrds.turboMaskOnly);
 	fprintf(f, "online=%d\n", Ctrds_OnlineEnabled() ? 1 : 0);
 	fprintf(f, "online_host=%s\n", Ctrds_OnlineConfig()->host);
 	fprintf(f, "online_port=%d\n", Ctrds_OnlineConfig()->port);
@@ -1551,6 +1568,16 @@ void Ctrds_LoadConfig(void)
 			fprintf(f, "skip_intro=%d\n", g_ctrds.skipIntro);
 			fprintf(f, "# skip_hints: skip adventure mode mask hints (0/1)\n");
 			fprintf(f, "skip_hints=%d\n", g_ctrds.skipHints);
+			fprintf(f, "\n# --- Custom Character (Player 1) ---\n");
+			fprintf(f, "custom_char_enabled=%d\n", g_ctrds.customCharEnabled);
+			fprintf(f, "custom_char_model=%d\n", g_ctrds.customCharModel);
+			fprintf(f, "custom_char_icon=%d\n", g_ctrds.customCharIcon);
+			fprintf(f, "custom_char_engine=%d\n", g_ctrds.customCharEngine);
+			fprintf(f, "custom_char_speed=%d\n", g_ctrds.customCharSpeed);
+			fprintf(f, "custom_char_turn=%d\n", g_ctrds.customCharTurn);
+			fprintf(f, "custom_char_jump=%d\n", g_ctrds.customCharJump);
+			fprintf(f, "custom_char_gravity=%d\n", g_ctrds.customCharGravity);
+	fprintf(f, "turbo_mask_only=%d\n", g_ctrds.turboMaskOnly);
 			fprintf(f, "# aspect_mode: 0 = 4:3, 1 = follow the display, 2 = aspect_w/aspect_h below.\n");
 			fprintf(f, "# The field of view widens to match rather than stretching.\n");
 			fprintf(f, "aspect_mode=%d\n", g_ctrds.aspectMode);
@@ -1751,6 +1778,42 @@ void Ctrds_LoadConfig(void)
 		{
 			g_ctrds.debugNoHeat = value;
 		}
+		else if (strncmp(line, "custom_char_enabled", 19) == 0)
+		{
+			g_ctrds.customCharEnabled = value;
+		}
+		else if (strncmp(line, "custom_char_model", 17) == 0)
+		{
+			g_ctrds.customCharModel = value;
+		}
+		else if (strncmp(line, "custom_char_icon", 16) == 0)
+		{
+			g_ctrds.customCharIcon = value;
+		}
+		else if (strncmp(line, "custom_char_engine", 18) == 0)
+		{
+			g_ctrds.customCharEngine = value;
+		}
+		else if (strncmp(line, "custom_char_speed", 17) == 0)
+		{
+			g_ctrds.customCharSpeed = value;
+		}
+		else if (strncmp(line, "custom_char_turn", 16) == 0)
+		{
+			g_ctrds.customCharTurn = value;
+		}
+		else if (strncmp(line, "custom_char_jump", 16) == 0)
+		{
+			g_ctrds.customCharJump = value;
+		}
+		else if (strncmp(line, "custom_char_gravity", 19) == 0)
+		{
+			g_ctrds.customCharGravity = value;
+		}
+		else if (strncmp(line, "turbo_mask_only", 15) == 0)
+		{
+			g_ctrds.turboMaskOnly = value;
+		}
 		else if (strncmp(line, "skip_hints", 10) == 0)
 		{
 			g_ctrds.skipHints = value;
@@ -1820,7 +1883,14 @@ void Ctrds_DrawMapPortrait(struct UIMap *map, const s32 worldPos[3], struct Driv
 	int w;
 	int h;
 
-	icon = gGT->ptrIcons[data.MetaDataCharacters[data.characterIDs[d->driverID]].iconID];
+	int iconCharID = data.characterIDs[d->driverID];
+#if defined(CTR_NATIVE)
+	if ((d->driverID == 0) && g_ctrds.customCharEnabled && (g_ctrds.customCharIcon >= 0) && (g_ctrds.customCharIcon < 16))
+	{
+		iconCharID = g_ctrds.customCharIcon;
+	}
+#endif
+	icon = gGT->ptrIcons[data.MetaDataCharacters[iconCharID].iconID];
 
 	if (icon == NULL)
 	{

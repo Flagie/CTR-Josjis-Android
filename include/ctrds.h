@@ -284,6 +284,15 @@ struct CtrdsLayout
 	int debugMagenta;         // test: clear every frame to magenta (needs debugMode)
 	int debugNoFeedback;      // test: skip screen-as-texture copies (needs debugMode)
 	int debugNoHeat;          // test: skip the heat haze effect (needs debugMode)
+	int customCharEnabled;    // 0 off (default), 1 = apply custom character overrides for P1
+	int customCharModel;      // -1 = selected character, 0..15 = override P1 driver+kart model
+	int customCharIcon;       // -1 = selected character, 0..15 = override P1 HUD icon
+	int customCharEngine;     // -1 = selected character, 0..3 = override P1 engine class & sound
+	int customCharSpeed;      // percent, 10-200, 100 = 1.0x (P1 only)
+	int customCharTurn;       // percent, 10-400, 100 = 1.0x (P1 only)
+	int customCharJump;       // percent, 10-300, 100 = 1.0x (P1 only)
+	int customCharGravity;    // percent, 10-300, 100 = 1.0x (P1 only)
+	int turboMaskOnly;        // 0 off (default), 1 = item crates only give Turbo or Mask
 
 };
 

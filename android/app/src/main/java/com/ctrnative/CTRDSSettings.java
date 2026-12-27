@@ -77,6 +77,19 @@ final class CTRDSSettings {
     private static final int[] JUMP_VALUES = range(10, 300, 10);
     private static final int[] GRAVITY_VALUES = range(10, 300, 10);
 
+    private static final int[] CHAR_IDS = new int[] {
+        -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+    };
+    private static final String[] CHAR_NAMES = new String[] {
+        "Default", "Crash", "Cortex", "Tiny", "Coco", "N. Gin", "Dingodile",
+        "Polar", "Pura", "Pinstripe", "Papu Papu", "Ripper Roo", "Komodo Joe",
+        "N. Tropy", "Penta", "Fake Crash", "N. Oxide"
+    };
+    private static final int[] ENGINE_IDS = new int[] { -1, 0, 1, 2, 3 };
+    private static final String[] ENGINE_NAMES = new String[] {
+        "Default", "Balanced", "Accel", "Speed", "Turn"
+    };
+
     /**
      * Defaults here match the native side's. They are only reached when the file
      * has nothing to say about a key -- a first run, or a setting added since
@@ -136,6 +149,18 @@ final class CTRDSSettings {
         new Option("turn_stat_multiplier", "Turn", TURN_VALUES, percentNames(TURN_VALUES), 100),
         new Option("jump_stat_multiplier", "Jump", JUMP_VALUES, percentNames(JUMP_VALUES), 100),
         new Option("gravity_stat_multiplier", "Gravity", GRAVITY_VALUES, percentNames(GRAVITY_VALUES), 100),
+        new Option("turbo_mask_only", "Fair Play",
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+
+        new Option("custom_char_enabled", "Custom character (P1)",
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+        new Option("custom_char_model", "Model & kart", CHAR_IDS, CHAR_NAMES, -1),
+        new Option("custom_char_icon", "HUD icon", CHAR_IDS, CHAR_NAMES, -1),
+        new Option("custom_char_engine", "Engine class", ENGINE_IDS, ENGINE_NAMES, -1),
+        new Option("custom_char_speed", "P1 Speed", SPEED_VALUES, percentNames(SPEED_VALUES), 100),
+        new Option("custom_char_turn", "P1 Turn", TURN_VALUES, percentNames(TURN_VALUES), 100),
+        new Option("custom_char_jump", "P1 Jump", JUMP_VALUES, percentNames(JUMP_VALUES), 100),
+        new Option("custom_char_gravity", "P1 Gravity", GRAVITY_VALUES, percentNames(GRAVITY_VALUES), 100),
 
         new Option("unlock_all_characters", "Unlock characters",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),

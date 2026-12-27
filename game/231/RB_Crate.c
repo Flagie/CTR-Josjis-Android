@@ -328,9 +328,99 @@ int RB_CrateWeapon_ThCollide(struct Thread *crateThread, struct Thread *collidin
 }
 
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x800b4278-0x800b432c.
+#if defined(CTR_NATIVE)
+#include <ctrds.h>
+#define FAIRPLAY_MAX_CRATES 128
+#define FAIRPLAY_ROW_RADIUS_SQ (1400 * 1400)
+#define FAIRPLAY_PER_ROW 2
+
+static int s_fpLevelID = -1;
+static int s_fpLastTimeMS = 0x7fffffff;
+static int s_fpCrateCount = 0;
+static struct Instance *s_fpKept[FAIRPLAY_MAX_CRATES];
+static int s_fpKeptPos[FAIRPLAY_MAX_CRATES][3];
+static struct Instance *s_fpHidden[FAIRPLAY_MAX_CRATES];
+static int s_fpHiddenCount = 0;
+
+static int RB_FairPlay_AllowCrate(struct Instance *crateInst)
+{
+	struct GameTracker *gGT = sdata->gGT;
+	if (!g_ctrds.turboMaskOnly || (crateInst == NULL))
+	{
+		return 1;
+	}
+
+	if ((gGT->levelID != s_fpLevelID) || (gGT->elapsedTimeMS < s_fpLastTimeMS))
+	{
+		s_fpLevelID = gGT->levelID;
+		s_fpCrateCount = 0;
+		s_fpHiddenCount = 0;
+	}
+	s_fpLastTimeMS = gGT->elapsedTimeMS;
+
+	for (int i = 0; i < s_fpHiddenCount; i++)
+	{
+		if (s_fpHidden[i] == crateInst)
+		{
+			crateInst->flags |= HIDE_MODEL;
+			return 0;
+		}
+	}
+	for (int i = 0; i < s_fpCrateCount; i++)
+	{
+		if (s_fpKept[i] == crateInst)
+		{
+			return 1;
+		}
+	}
+
+	int nearby = 0;
+	const int cx = crateInst->matrix.t[0];
+	const int cy = crateInst->matrix.t[1];
+	const int cz = crateInst->matrix.t[2];
+	for (int i = 0; i < s_fpCrateCount; i++)
+	{
+		const int dx = cx - s_fpKeptPos[i][0];
+		const int dy = cy - s_fpKeptPos[i][1];
+		const int dz = cz - s_fpKeptPos[i][2];
+		if ((dx * dx + dy * dy + dz * dz) < FAIRPLAY_ROW_RADIUS_SQ)
+		{
+			nearby++;
+		}
+	}
+
+	if (nearby >= FAIRPLAY_PER_ROW)
+	{
+		if (s_fpHiddenCount < FAIRPLAY_MAX_CRATES)
+		{
+			s_fpHidden[s_fpHiddenCount++] = crateInst;
+		}
+		crateInst->flags |= HIDE_MODEL;
+		return 0;
+	}
+
+	if (s_fpCrateCount < FAIRPLAY_MAX_CRATES)
+	{
+		s_fpKept[s_fpCrateCount] = crateInst;
+		s_fpKeptPos[s_fpCrateCount][0] = cx;
+		s_fpKeptPos[s_fpCrateCount][1] = cy;
+		s_fpKeptPos[s_fpCrateCount][2] = cz;
+		s_fpCrateCount++;
+	}
+	return 1;
+}
+#endif
+
 int RB_CrateWeapon_LInC(struct Instance *crateInst, struct Thread *collidingTh, struct ScratchpadStruct *sps)
 {
 	struct Thread *crateThread;
+
+#if defined(CTR_NATIVE)
+	if (!RB_FairPlay_AllowCrate(crateInst))
+	{
+		return 0;
+	}
+#endif
 
 	crateThread = crateInst->thread;
 	if (crateThread == NULL)
@@ -419,6 +509,14 @@ int RB_CrateFruit_ThCollide(struct Thread *crateThread, struct Thread *colliding
 int RB_CrateFruit_LInC(struct Instance *crateInst, struct Thread *collidingTh, struct ScratchpadStruct *sps)
 {
 	struct Thread *crateThread;
+
+#if defined(CTR_NATIVE)
+	if (g_ctrds.turboMaskOnly && (crateInst != NULL))
+	{
+		crateInst->flags |= HIDE_MODEL;
+		return 0;
+	}
+#endif
 
 	crateThread = crateInst->thread;
 	if (crateThread == NULL)

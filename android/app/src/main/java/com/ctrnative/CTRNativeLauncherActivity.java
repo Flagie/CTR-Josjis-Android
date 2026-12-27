@@ -444,6 +444,16 @@ public final class CTRNativeLauncherActivity extends Activity {
         { "Test: magenta background", "Tes: latar ungu" },
         { "Test: no screen-as-texture", "Tes: tanpa layar jadi tekstur" },
         { "Test: no heat haze", "Tes: matikan uap panas" },
+        { "Custom character (P1)", "Karakter kustom (P1)" },
+        { "Model & kart", "Model & kart" },
+        { "HUD icon", "Ikon HUD" },
+        { "Engine class", "Kelas mesin" },
+        { "P1 Speed", "Speed P1" },
+        { "P1 Turn", "Turn P1" },
+        { "P1 Jump", "Jump P1" },
+        { "P1 Gravity", "Gravity P1" },
+        { "Turbo & Mask only", "Fair Play" },
+        { "Default", "Bawaan" },
     };
 
     private String word(String english) {
@@ -461,12 +471,12 @@ public final class CTRNativeLauncherActivity extends Activity {
     private static boolean reopenSettings;
 
     private static final String[] TAB_NAMES =
-            { "Tampilan", "Grafis", "Kontrol", "Balap", "Game", "Data" };
+            { "Tampilan", "Grafis", "Kontrol", "Balap", "Kustom", "Game", "Data" };
 
     private static final String[] TAB_NAMES_EN =
-            { "Display", "Graphics", "Controls", "Racing", "Game", "Data" };
+            { "Display", "Graphics", "Controls", "Racing", "Custom", "Game", "Data" };
 
-    /** Which ctrds.cfg keys each of the first five tabs shows. */
+    /** Which ctrds.cfg keys each tab shows (before Data). */
     private static final String[][] TAB_KEYS = {
         { "internal_scale", "target_fps", "aspect_mode", "show_fps", "increase_draw_distance" },
         { "fxaa", "crt", "dither", "hd_art",
@@ -474,7 +484,11 @@ public final class CTRNativeLauncherActivity extends Activity {
                 "debug_no_heat" },
         { "touch_controls", "swap_face_buttons" },
         { "speed_stat_multiplier", "turn_stat_multiplier",
-                "jump_stat_multiplier", "gravity_stat_multiplier" },
+                "jump_stat_multiplier", "gravity_stat_multiplier",
+                "turbo_mask_only" },
+        { "custom_char_enabled", "custom_char_model", "custom_char_icon",
+                "custom_char_engine", "custom_char_speed", "custom_char_turn",
+                "custom_char_jump", "custom_char_gravity" },
         { "unlock_all_characters", "unlock_all_gates", "unlock_all_portals",
                 "skip_intro", "skip_hints" },
     };

@@ -142,8 +142,17 @@ void *LOAD_DriverMPK(struct BigHeader *bigfile, int levelLOD, void (*callback)(s
 	{
 		for (i = 0; i < LOAD_DRIVER_MODEL_EXTRA_COUNT; i++)
 		{
+#if defined(CTR_NATIVE)
+		int charID = data.characterIDs[i];
+		if ((i == 0) && g_ctrds.customCharEnabled && (g_ctrds.customCharModel >= 0) && (g_ctrds.customCharModel < 16))
+		{
+			charID = g_ctrds.customCharModel;
+		}
+#else
+		int charID = data.characterIDs[i];
+#endif
 			// low lod CTR model
-			LOAD_AppendQueue(bigfile, LT_GETADDR, BI_RACERMODELLOW + data.characterIDs[i], &data.driverModelExtras[i].fileBase, LOAD_DriverMPK_SetPointer);
+			LOAD_AppendQueue(bigfile, LT_GETADDR, BI_RACERMODELLOW + charID, &data.driverModelExtras[i].fileBase, LOAD_DriverMPK_SetPointer);
 		}
 
 		// load 4P MPK of fourth player
@@ -197,13 +206,31 @@ void *LOAD_DriverMPK(struct BigHeader *bigfile, int levelLOD, void (*callback)(s
 			return sdata->ptrMPK;
 		}
 
-		if ((gameMode1 & (TIME_TRIAL | MAIN_MENU)) != MAIN_MENU)
+		if ((gGT->gameMode1 & (TIME_TRIAL | MAIN_MENU)) != MAIN_MENU)
 		{
+#if defined(CTR_NATIVE)
+			int p1ModelID = data.characterIDs[0];
+			if (g_ctrds.customCharEnabled && (g_ctrds.customCharModel >= 0) && (g_ctrds.customCharModel < 16))
+			{
+				p1ModelID = g_ctrds.customCharModel;
+			}
+			LOAD_Robots1P(p1ModelID);
+#else
 			LOAD_Robots1P(data.characterIDs[0]);
+#endif
 		}
 
 		// arcade mpk
+#if defined(CTR_NATIVE)
+		int p1PackID = data.characterIDs[0];
+		if (g_ctrds.customCharEnabled && (g_ctrds.customCharModel >= 0) && (g_ctrds.customCharModel < 16))
+		{
+			p1PackID = g_ctrds.customCharModel;
+		}
+		lastFileIndexMPK = BI_1PARCADEPACK + p1PackID;
+#else
 		lastFileIndexMPK = BI_1PARCADEPACK + data.characterIDs[0];
+#endif
 	}
 
 	else if ((levelLOD == LOAD_LEVEL_LOD_RELIC) || ((gameMode1 & TIME_TRIAL) != 0))
@@ -215,7 +242,16 @@ void *LOAD_DriverMPK(struct BigHeader *bigfile, int levelLOD, void (*callback)(s
 		// on Hot Air Skyway (except Crash Bandicoot)
 
 		// Load Player 1 [0]
+#if defined(CTR_NATIVE)
+		int p1HiID = data.characterIDs[0];
+		if (g_ctrds.customCharEnabled && (g_ctrds.customCharModel >= 0) && (g_ctrds.customCharModel < 16))
+		{
+			p1HiID = g_ctrds.customCharModel;
+		}
+		LOAD_AppendQueue(bigfile, LT_GETADDR, BI_RACERMODELHI + p1HiID, &data.driverModelExtras[0].fileBase, LOAD_DriverMPK_SetPointer);
+#else
 		LOAD_AppendQueue(bigfile, LT_GETADDR, BI_RACERMODELHI + data.characterIDs[0], &data.driverModelExtras[0].fileBase, LOAD_DriverMPK_SetPointer);
+#endif
 
 		// Load boss or ghost [1]
 		lastFileIndexMPK = BI_TIMETRIALPACK + data.characterIDs[1];
@@ -228,7 +264,16 @@ void *LOAD_DriverMPK(struct BigHeader *bigfile, int levelLOD, void (*callback)(s
 		for (i = 0; i < LOAD_MED_LOD_DRIVER_MODEL_EXTRA_COUNT; i++)
 		{
 			// med lod CTR model
+#if defined(CTR_NATIVE)
+			int medCharID = data.characterIDs[i];
+			if ((i == 0) && g_ctrds.customCharEnabled && (g_ctrds.customCharModel >= 0) && (g_ctrds.customCharModel < 16))
+			{
+				medCharID = g_ctrds.customCharModel;
+			}
+			LOAD_AppendQueue(bigfile, LT_GETADDR, BI_RACERMODELMED + medCharID, &data.driverModelExtras[i].fileBase, LOAD_DriverMPK_SetPointer);
+#else
 			LOAD_AppendQueue(bigfile, LT_GETADDR, BI_RACERMODELMED + data.characterIDs[i], &data.driverModelExtras[i].fileBase, LOAD_DriverMPK_SetPointer);
+#endif
 		}
 
 		LOAD_Robots2P(bigfile, data.characterIDs[0], data.characterIDs[1], callback);

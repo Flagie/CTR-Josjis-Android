@@ -590,7 +590,7 @@ static u8 *VehBirth_ConstDestination(struct Driver *driver, int retailOffset, u3
 	return (u8 *)driver + offsetof(struct Driver, const_Gravity) + (retailOffset - GRAVITY_OFFSET);
 }
 
-static int VehBirth_ApplyConstTable(struct Driver *driver, int engineID)
+static int VehBirth_ApplyConstTable(struct Driver *driver, int engineID, int isCustomPlayer1)
 {
 	if ((driver == NULL) || ((u32)engineID >= NUM_CLASSES))
 	{
@@ -604,23 +604,29 @@ static int VehBirth_ApplyConstTable(struct Driver *driver, int engineID)
 		u32 rawValue = (u32)metaPhys->value[engineID];
 
 #if defined(CTR_NATIVE)
+		int speedPct = isCustomPlayer1 ? g_ctrds.customCharSpeed : g_ctrds.speedMultiplier;
+		int gravPct = isCustomPlayer1 ? g_ctrds.customCharGravity : g_ctrds.gravityMultiplier;
+		int turnPct = isCustomPlayer1 ? g_ctrds.customCharTurn : g_ctrds.turnMultiplier;
+		int jumpPct = isCustomPlayer1 ? g_ctrds.customCharJump : g_ctrds.jumpMultiplier;
 		switch (metaPhys->offset)
 		{
 		case SPEED_CLASS_STAT_OFFSET:
-			rawValue = rawValue * (u32)g_ctrds.speedMultiplier / 100;
+			rawValue = rawValue * (u32)speedPct / 100;
 			break;
 		case GRAVITY_OFFSET:
-			rawValue = rawValue * (u32)g_ctrds.gravityMultiplier / 100;
+			rawValue = rawValue * (u32)gravPct / 100;
 			break;
 		case TURN_RATE_OFFSET:
-			rawValue = rawValue * (u32)g_ctrds.turnMultiplier / 100;
+			rawValue = rawValue * (u32)turnPct / 100;
 			break;
 		case JUMP_OFFSET:
-			rawValue = rawValue * (u32)g_ctrds.jumpMultiplier / 100;
+			rawValue = rawValue * (u32)jumpPct / 100;
 			break;
 		default:
 			break;
 		}
+#else
+		(void)isCustomPlayer1;
 #endif
 
 		u8 *dst = VehBirth_ConstDestination(driver, metaPhys->offset, metaPhysSize);
@@ -662,7 +668,7 @@ int VehBirth_RunConstOffsetSelfTest(void)
 	for (int engineID = 0; engineID < NUM_CLASSES; engineID++)
 	{
 		memset(&driver, 0xa5, sizeof(driver));
-		if (!VehBirth_ApplyConstTable(&driver, engineID))
+		if (!VehBirth_ApplyConstTable(&driver, engineID, 0))
 		{
 			fprintf(stderr, "[CTR VehBirth] self-test failed: unable to apply class %d\n", engineID);
 			return 1;
@@ -724,8 +730,19 @@ void VehBirth_SetConsts(struct Driver *driver)
 		    offsetof(struct Driver, const_Gravity) ==
 	    (PROTOTYPE_KEY_OFFSET + 4u) - GRAVITY_OFFSET);
 
-	const int engineID = data.MetaDataCharacters[data.characterIDs[driver->driverID]].engineID;
-	(void)VehBirth_ApplyConstTable(driver, engineID);
+	int engineID = data.MetaDataCharacters[data.characterIDs[driver->driverID]].engineID;
+	int isCustomPlayer1 = 0;
+#if defined(CTR_NATIVE)
+	if ((driver->driverID == 0) && g_ctrds.customCharEnabled)
+	{
+		isCustomPlayer1 = 1;
+		if ((g_ctrds.customCharEngine >= 0) && (g_ctrds.customCharEngine < NUM_CLASSES))
+		{
+			engineID = g_ctrds.customCharEngine;
+		}
+	}
+#endif
+	(void)VehBirth_ApplyConstTable(driver, engineID, isCustomPlayer1);
 
 	return;
 }
@@ -742,6 +759,12 @@ void VehBirth_EngineAudio_AllPlayers(void)
 		u8 driverID = d->driverID;
 
 		int engine = data.MetaDataCharacters[data.characterIDs[driverID]].engineID;
+#if defined(CTR_NATIVE)
+		if ((driverID == 0) && g_ctrds.customCharEnabled && (g_ctrds.customCharEngine >= 0) && (g_ctrds.customCharEngine < NUM_CLASSES))
+		{
+			engine = g_ctrds.customCharEngine;
+		}
+#endif
 
 		EngineAudio_InitOnce((engine * 4) + driverID, HOWL_SFX_CENTER_NO_DISTORTION);
 	}

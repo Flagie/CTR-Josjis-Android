@@ -1254,6 +1254,14 @@ void VehPhysGeneral_SetHeldItem(struct Driver *driver)
 		driver->numHeldItems = HELD_ITEM_STACK_COUNT;
 	}
 
+#if defined(CTR_NATIVE)
+	if (g_ctrds.turboMaskOnly)
+	{
+		driver->heldItemID = (MixRNG_Scramble() & 1) ? HELD_ITEM_TURBO : HELD_ITEM_MASK;
+		driver->numHeldItems = 0;
+	}
+#endif
+
 	return;
 }
 
