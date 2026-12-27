@@ -83,6 +83,7 @@ struct CtrdsLayout g_ctrds = {
     .skipAv = 0,
     .primReject = 1,
     .pgxpTextures = 1,
+    .smoothGeometry = 0,
     .hdArt = 1,
     .hdLog = 0,
     .hdDump = 0,
@@ -312,6 +313,7 @@ enum CtrdsSetting
 	CTRDS_SET_UNLOCK_PORTALS,
 	CTRDS_SET_SKIP_INTRO,
 	CTRDS_SET_SKIP_HINTS,
+	CTRDS_SET_SMOOTH_GEOMETRY,
 	CTRDS_SET_EXIT_GAME,
 	CTRDS_SET_ONLINE,
 	CTRDS_SET_ALL
@@ -370,6 +372,7 @@ void Ctrds_SaveConfig(void)
 	fprintf(f, "crt=%d\n", g_ctrds.crt);
 	fprintf(f, "dither=%d\n", g_ctrds.dither);
 	fprintf(f, "pgxp_textures=%d\n", g_ctrds.pgxpTextures);
+	fprintf(f, "smooth_geometry=%d\n", g_ctrds.smoothGeometry);
 	fprintf(f, "aspect_mode=%d\n", g_ctrds.aspectMode);
 	fprintf(f, "aspect_w=%d\n", g_ctrds.aspectW);
 	fprintf(f, "aspect_h=%d\n", g_ctrds.aspectH);
@@ -541,6 +544,10 @@ internal void Ctrds_AdjustSetting(int delta)
 		g_ctrds.skipHints = !g_ctrds.skipHints;
 		break;
 
+	case CTRDS_SET_SMOOTH_GEOMETRY:
+		g_ctrds.smoothGeometry = !g_ctrds.smoothGeometry;
+		break;
+
 	case CTRDS_SET_EXIT_GAME:
 		// An action, not a value: either shoulder confirms it, no need to
 		// distinguish direction.
@@ -633,6 +640,9 @@ internal void Ctrds_FormatSetting(int row, char *line, size_t size)
 		break;
 	case CTRDS_SET_SKIP_HINTS:
 		snprintf(line, size, "%s SKIP HINTS  %s", marker, g_ctrds.skipHints ? "ON" : "OFF");
+		break;
+	case CTRDS_SET_SMOOTH_GEOMETRY:
+		snprintf(line, size, "%s SMOOTH GEOMETRY  %s", marker, g_ctrds.smoothGeometry ? "ON" : "OFF");
 		break;
 	case CTRDS_SET_EXIT_GAME:
 		snprintf(line, size, "%s EXIT GAME", marker);
@@ -1382,6 +1392,7 @@ void Ctrds_LoadConfig(void)
 			fprintf(f, "prim_reject=%d\n", g_ctrds.primReject);
 			fprintf(f, "# pgxp_textures: perspective-correct textures on 3D geometry (0/1)\n");
 			fprintf(f, "pgxp_textures=%d\n", g_ctrds.pgxpTextures);
+			fprintf(f, "smooth_geometry=%d\n", g_ctrds.smoothGeometry);
 			fprintf(f, "# hd_art: use the upscaled art in hd/ instead of the original sprites\n");
 			fprintf(f, "hd_art=%d\n", g_ctrds.hdArt);
 			fprintf(f, "# hd_log: report each HUD icon index as it is drawn, to author hd/ art\n");
@@ -1515,6 +1526,10 @@ void Ctrds_LoadConfig(void)
 		else if (strncmp(line, "prim_reject", 11) == 0)
 		{
 			g_ctrds.primReject = value;
+		}
+		else if (strncmp(line, "smooth_geometry", 15) == 0)
+		{
+			g_ctrds.smoothGeometry = value;
 		}
 		else if (strncmp(line, "pgxp_textures", 13) == 0)
 		{
