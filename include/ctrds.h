@@ -275,6 +275,7 @@ struct CtrdsLayout
 	int unlockAllPortals;     // 0 off (default), 1 = every warp pad/boss garage open
 	int skipIntro;            // 0 off (default), 1 = skip SCEA/copyright/ND crate intro
 	int skipHints;            // 0 off (default), 1 = skip adventure mode mask hints
+	int showFps;              // 1 = frame counter at the bottom of the screen
 
 };
 
@@ -429,6 +430,7 @@ int Ctrds_DrawSettingsList(uint32_t *head, int centreX, int topY, int maxVisible
 
 // Main-screen settings, for devices with no second screen.
 void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT);
+void Ctrds_DrawFps(struct GameTracker *gGT);
 
 // Opens/closes the main-screen settings list (Tab on desktop, Back on
 // Android). Opening is ignored where Ctrds_MenuAvailableHere() is false;
