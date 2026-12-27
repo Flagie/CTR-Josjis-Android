@@ -233,6 +233,10 @@ struct CtrdsLayout
 	// available on Android, whose GLSL ES 3.0 has no noperspective qualifier.
 	int pgxpTextures;
 
+	// Draw 3D vertices at their sub-pixel position instead of the PSX integer
+	// pixel, which removes the polygon jitter. Off by default.
+	int smoothGeometry;
+
 	int hdArt;
 
 	int hdLog;
