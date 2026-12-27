@@ -54,15 +54,15 @@ final class CTRGamepadMapping {
                 ed.putInt("k" + m.getKey(), m.getValue());
             }
             ed.apply();
-            Toast.makeText(activity, "Mapping disimpan", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, CTRUi.t(activity, "Mapping saved", "Mapping disimpan"), Toast.LENGTH_SHORT).show();
             return;
         }
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Tekan tombol untuk: " + NAMES[step])
-                .setMessage("Tekan tombol di gamepad.")
-                .setPositiveButton("Lewati", (d, w) -> ask(activity, step + 1, map))
-                .setNegativeButton("Batal", null)
+                .setTitle(CTRUi.t(activity, "Press the button for: ", "Tekan tombol untuk: ") + NAMES[step])
+                .setMessage(CTRUi.t(activity, "Press a button on the gamepad.", "Tekan tombol di gamepad."))
+                .setPositiveButton(CTRUi.t(activity, "Skip", "Lewati"), (d, w) -> ask(activity, step + 1, map))
+                .setNegativeButton(CTRUi.t(activity, "Cancel", "Batal"), null)
                 .setNeutralButton("Reset", (d, w) -> activity
                         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                         .edit().clear().apply())

@@ -234,9 +234,9 @@ public class CTRNativeActivity extends SDLActivity {
         }
         exitDialog = new android.app.AlertDialog.Builder(this,
                 android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setMessage("Keluar dari game?")
-                .setPositiveButton("Ya", (d, which) -> finish())
-                .setNegativeButton("Tidak", null)
+                .setMessage(CTRUi.t(this, "Exit the game?", "Keluar dari game?"))
+                .setPositiveButton(CTRUi.t(this, "Yes", "Ya"), (d, which) -> finish())
+                .setNegativeButton(CTRUi.t(this, "No", "Tidak"), null)
                 .show();
     }
 

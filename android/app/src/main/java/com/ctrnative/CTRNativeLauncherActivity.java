@@ -1,6 +1,16 @@
 package com.ctrnative;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.widget.Toast;
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
+import java.io.OutputStream;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
@@ -34,6 +44,10 @@ import java.util.List;
  */
 public final class CTRNativeLauncherActivity extends Activity {
     private static final int REQUEST_DISC_IMAGE = 1001;
+    private static final int REQUEST_EXPORT_SAVE = 1002;
+    private static final int REQUEST_IMPORT_SAVE = 1003;
+    /** A memory card file is far smaller than this; anything bigger is not a save. */
+    private static final int MAX_SAVE_BYTES = 1024 * 1024;
     private static final int COPY_BUFFER_SIZE = 1024 * 1024;
     private static final int RAW_SECTOR_SIZE = 2352;
     private static final int PVD_LBA = 16;
@@ -158,20 +172,23 @@ public final class CTRNativeLauncherActivity extends Activity {
         return new File(getAssetDirectory(), "ctrds.cfg");
     }
 
-    /** Rounded skin: solid orange for PLAY, dark with an orange edge otherwise. */
+    /** Menu buttons read from the left; small ones stay centred. */
+    private void slant(Button b, boolean selected) {
+        CTRUi.slant(b, selected);
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+    }
+
     private void skin(Button b, boolean primary) {
-        android.graphics.drawable.GradientDrawable shape =
-                new android.graphics.drawable.GradientDrawable();
-        shape.setColor(primary ? COLOR_ACCENT : Color.rgb(44, 42, 50));
-        shape.setCornerRadius(dp(12));
-        shape.setStroke(dp(2), COLOR_ACCENT);
-        b.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(Color.argb(90, 255, 255, 255)),
-                shape, null));
-        b.setTextColor(primary ? Color.BLACK : Color.WHITE);
-        b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        b.setAllCaps(false);
-        b.setStateListAnimator(null);
+        CTRUi.slant(b, primary);
+    }
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(CTRUi.wrap(base));
+    }
+
+    private String t(String english, String indonesian) {
+        return CTRUi.t(this, english, indonesian);
     }
 
     private int dp(int value) {
@@ -244,6 +261,10 @@ public final class CTRNativeLauncherActivity extends Activity {
         root.addView(settingsPage, new LinearLayout.LayoutParams(fill));
         setContentView(root);
 
+        if (reopenSettings) {
+            reopenSettings = false;
+            showSettings(true);
+        }
         refreshDiscStatus();
     }
 
@@ -264,58 +285,6 @@ public final class CTRNativeLauncherActivity extends Activity {
         View strip = new View(this);
         strip.setBackground(flag);
         return strip;
-    }
-
-    /** A slanted game-menu button; orange when primary or selected. */
-    private void slant(Button b, boolean selected) {
-        b.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(Color.argb(90, 255, 255, 255)),
-                new SlantDrawable(selected ? COLOR_ACCENT : Color.rgb(44, 42, 50), dp(10)), null));
-        b.setTextColor(selected ? Color.BLACK : Color.WHITE);
-        b.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD_ITALIC);
-        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        b.setPadding(dp(22), dp(6), dp(18), dp(6));
-        b.setAllCaps(true);
-        b.setStateListAnimator(null);
-    }
-
-    private static final class SlantDrawable extends android.graphics.drawable.Drawable {
-        private final android.graphics.Paint paint =
-                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Path path = new android.graphics.Path();
-        private final int lean;
-
-        SlantDrawable(int color, int lean) {
-            paint.setColor(color);
-            this.lean = lean;
-        }
-
-        @Override
-        public void draw(android.graphics.Canvas canvas) {
-            android.graphics.Rect r = getBounds();
-            path.reset();
-            path.moveTo(r.left + lean, r.top);
-            path.lineTo(r.right, r.top);
-            path.lineTo(r.right - lean, r.bottom);
-            path.lineTo(r.left, r.bottom);
-            path.close();
-            canvas.drawPath(path, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(android.graphics.ColorFilter filter) {
-            paint.setColorFilter(filter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return android.graphics.PixelFormat.TRANSLUCENT;
-        }
     }
 
     /** Title, the disc picker while no disc is loaded, PLAY and the settings button. */
@@ -349,39 +318,78 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         Button settingsButton = new Button(this);
         slant(settingsButton, false);
-        settingsButton.setText("Pengaturan");
+        settingsButton.setText(t("Settings", "Pengaturan"));
         settingsButton.setOnClickListener(view -> showSettings(true));
         page.addView(settingsButton, menuButton());
 
         Button layoutButton = new Button(this);
         slant(layoutButton, false);
-        layoutButton.setText("Atur posisi tombol sentuh");
+        layoutButton.setText(t("Edit touch buttons", "Atur posisi tombol sentuh"));
         layoutButton.setOnClickListener(view -> CTRTouchOverlay.showEditor(this));
         page.addView(layoutButton, menuButton());
 
-        TextView credits = makeText("Sumber asli: github.com/Ufoex/ctr-native-fusion (GPL-3.0)\n"
-                + "Port Android awal: Simon Butt (Simon358)\n"
-                + "Dekompilasi: CTR-ModSDK", 12.0f, COLOR_MUTED);
+        TextView credits = makeText(t("Original source: ", "Sumber asli: ")
+                + "github.com/Ufoex/ctr-native-fusion (GPL-3.0)\n"
+                + t("Initial Android port: ", "Port Android awal: ") + "Simon Butt (Simon358)\n"
+                + t("Decompilation: ", "Dekompilasi: ") + "CTR-ModSDK", 12.0f, COLOR_MUTED);
         credits.setGravity(Gravity.START);
         page.addView(credits, stacked(0));
 
         return page;
     }
 
+    private String hapticName(int level) {
+        String[] english = { "Off", "Light", "Medium", "Strong" };
+        return t(english[level], CTRTouchOverlay.HAPTIC_NAMES[level]);
+    }
+
     private String hapticLabel() {
-        return CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.hapticLevel(this)];
+        return hapticName(CTRTouchOverlay.hapticLevel(this));
     }
 
     private String shockLabel() {
-        return CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.shockLevel(this)];
+        return hapticName(CTRTouchOverlay.shockLevel(this));
     }
 
     private String padUiLabel() {
-        return CTRTouchOverlay.menuButtonWithPad(this) ? "Tombol MENU" : "Sembunyikan";
+        return CTRTouchOverlay.menuButtonWithPad(this)
+                ? t("MENU only", "Tombol MENU") : t("Hide all", "Sembunyikan");
     }
+
+    /** Indonesian wording for the option rows; English comes from CTRDSSettings. */
+    private static final String[][] INDONESIAN = {
+        { "Resolution", "Resolusi" }, { "Frame cap", "Batas FPS" }, { "Aspect", "Rasio layar" },
+        { "Show FPS", "Tampilkan FPS" }, { "CRT filter", "Filter CRT" },
+        { "Upscaled 2D art", "Gambar 2D HD" }, { "Swap A/B and X/Y", "Tukar A/B dan X/Y" },
+        { "Touch controls", "Tombol sentuh" }, { "Draw distance", "Jarak pandang" },
+        { "Speed", "Kecepatan" }, { "Turn", "Belok" }, { "Jump", "Lompat" },
+        { "Gravity", "Gravitasi" }, { "Unlock characters", "Buka semua karakter" },
+        { "Unlock gates", "Buka semua gerbang" }, { "Unlock portals", "Buka semua portal" },
+        { "Skip intro", "Lewati intro" }, { "Skip hints", "Lewati petunjuk" },
+        { "Off", "Mati" }, { "On", "Nyala" }, { "Unlimited", "Tanpa batas" },
+        { "Auto", "Otomatis" }, { "Always", "Selalu" }, { "Never", "Tidak pernah" },
+        { "Far", "Jauh" },
+    };
+
+    private String word(String english) {
+        if (CTRUi.indonesian(this)) {
+            for (String[] pair : INDONESIAN) {
+                if (pair[0].equals(english)) {
+                    return pair[1];
+                }
+            }
+        }
+        return english;
+    }
+
+    /** Set across recreate() so a language change lands back on the settings page. */
+    private static boolean reopenSettings;
 
     private static final String[] TAB_NAMES =
             { "Tampilan", "Grafis", "Kontrol", "Balap", "Game", "Data" };
+
+    private static final String[] TAB_NAMES_EN =
+            { "Display", "Graphics", "Controls", "Racing", "Game", "Data" };
 
     /** Which ctrds.cfg keys each of the first five tabs shows. */
     private static final String[][] TAB_KEYS = {
@@ -404,7 +412,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
-        title.setText("PENGATURAN");
+        title.setText(t("SETTINGS", "PENGATURAN"));
         title.setTextSize(22.0f);
         title.setTextColor(COLOR_ACCENT);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD_ITALIC);
@@ -412,7 +420,7 @@ public final class CTRNativeLauncherActivity extends Activity {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
         Button back = new Button(this);
         slant(back, false);
-        back.setText("\u2039 Kembali");
+        back.setText(t("\u2039 Back", "\u2039 Kembali"));
         back.setOnClickListener(view -> showSettings(false));
         header.addView(back);
         page.addView(header, stacked(8));
@@ -428,6 +436,15 @@ public final class CTRNativeLauncherActivity extends Activity {
             final int index = i;
             LinearLayout rows = new LinearLayout(this);
             rows.setOrientation(LinearLayout.VERTICAL);
+            if (i == 0) {
+                Button language = addActionRow(rows, t("Language", "Bahasa"),
+                        t("English", "Indonesia"));
+                language.setOnClickListener(view -> {
+                    CTRUi.setIndonesian(this, !CTRUi.indonesian(this));
+                    reopenSettings = true;
+                    recreate();
+                });
+            }
             if (i < TAB_KEYS.length) {
                 for (String key : TAB_KEYS[i]) {
                     addOptionRow(rows, key);
@@ -436,11 +453,13 @@ public final class CTRNativeLauncherActivity extends Activity {
             if (TAB_NAMES[i].equals("Kontrol")) {
                 addControlRows(rows);
             } else if (TAB_NAMES[i].equals("Data")) {
-                Button replace = new Button(this);
-                skin(replace, false);
-                replace.setText(R.string.setup_replace_disc);
+                addActionRow(rows, t("Save game", "Save game"), t("Export", "Ekspor"))
+                        .setOnClickListener(view -> exportSave());
+                addActionRow(rows, t("Save game", "Save game"), t("Import", "Impor"))
+                        .setOnClickListener(view -> pickSave());
+                Button replace = addActionRow(rows, t("Disc image", "Disc image"),
+                        t("Replace", "Ganti"));
                 replace.setOnClickListener(view -> selectDiscImage());
-                rows.addView(replace, stacked(0));
             }
 
             ScrollView scroll = new ScrollView(this);
@@ -449,7 +468,7 @@ public final class CTRNativeLauncherActivity extends Activity {
             tabPages[i] = scroll;
 
             Button tab = new Button(this);
-            tab.setText(TAB_NAMES[i]);
+            tab.setText(t(TAB_NAMES_EN[i], TAB_NAMES[i]));
             tab.setOnClickListener(view -> selectTab(tabButtons, tabPages, index));
             tabButtons[i] = tab;
             tabs.addView(tab, stacked(6));
@@ -518,17 +537,17 @@ public final class CTRNativeLauncherActivity extends Activity {
             if (!option.key.equals(key)) {
                 continue;
             }
-            LinearLayout row = makeRow(rows, option.label);
+            LinearLayout row = makeRow(rows, word(option.label));
             TextView value = new TextView(this);
-            value.setText(settings.nameOf(option));
+            value.setText(word(settings.nameOf(option)));
             value.setTextColor(Color.WHITE);
             value.setTextSize(16.0f);
             value.setGravity(Gravity.CENTER);
             value.setTag(option);
 
-            Button previous = arrow("\u2039", option.label + " sebelumnya");
+            Button previous = arrow("\u2039", word(option.label) + t(" previous", " sebelumnya"));
             previous.setOnClickListener(view -> step(option, value, -1));
-            Button next = arrow("\u203a", option.label + " berikutnya");
+            Button next = arrow("\u203a", word(option.label) + t(" next", " berikutnya"));
             next.setOnClickListener(view -> step(option, value, 1));
 
             row.addView(previous, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -541,7 +560,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     private void step(CTRDSSettings.Option option, TextView value, int direction) {
         settings.cycle(option, direction);
-        value.setText(settings.nameOf(option));
+        value.setText(word(settings.nameOf(option)));
         settings.save();
     }
 
@@ -556,10 +575,10 @@ public final class CTRNativeLauncherActivity extends Activity {
     }
 
     private void addControlRows(LinearLayout rows) {
-        addActionRow(rows, "Mapping gamepad", "Atur")
+        addActionRow(rows, t("Gamepad mapping", "Mapping gamepad"), t("Set", "Atur"))
                 .setOnClickListener(view -> CTRGamepadMapping.show(this));
 
-        Button haptic = addActionRow(rows, "Getar tombol", hapticLabel());
+        Button haptic = addActionRow(rows, t("Button vibration", "Getar tombol"), hapticLabel());
         haptic.setOnClickListener(view -> {
             CTRTouchOverlay.setHapticLevel(this, (CTRTouchOverlay.hapticLevel(this) + 1)
                     % CTRTouchOverlay.HAPTIC_NAMES.length);
@@ -567,7 +586,7 @@ public final class CTRNativeLauncherActivity extends Activity {
             CTRTouchOverlay.buzz(this); // feel the new strength right away
         });
 
-        Button shock = addActionRow(rows, "Getar saat kena", shockLabel());
+        Button shock = addActionRow(rows, t("Hit vibration", "Getar saat kena"), shockLabel());
         shock.setOnClickListener(view -> {
             CTRTouchOverlay.setShockLevel(this, (CTRTouchOverlay.shockLevel(this) + 1)
                     % CTRTouchOverlay.HAPTIC_NAMES.length);
@@ -575,7 +594,7 @@ public final class CTRNativeLauncherActivity extends Activity {
             CTRTouchOverlay.shock(this, 1f, 250); // feel the new strength right away
         });
 
-        Button pad = addActionRow(rows, "Saat gamepad terhubung", padUiLabel());
+        Button pad = addActionRow(rows, t("With gamepad", "Saat gamepad terhubung"), padUiLabel());
         pad.setOnClickListener(view -> {
             CTRTouchOverlay.setMenuButtonWithPad(this,
                     !CTRTouchOverlay.menuButtonWithPad(this));
@@ -634,7 +653,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     private void refreshOptionButtons() {
         for (TextView value : optionValues) {
-            value.setText(settings.nameOf((CTRDSSettings.Option) value.getTag()));
+            value.setText(word(settings.nameOf((CTRDSSettings.Option) value.getTag())));
         }
     }
 
@@ -678,6 +697,136 @@ public final class CTRNativeLauncherActivity extends Activity {
         launchGame();
     }
 
+    /** The game keeps its memory cards in memcards/slot0 and slot1. */
+    private File getSaveRoot() {
+        return new File(getStorageRoot(), "memcards");
+    }
+
+    private Map<String, File> findSaves() {
+        Map<String, File> saves = new LinkedHashMap<>();
+        for (String slot : new String[] { "slot0", "slot1" }) {
+            File[] files = new File(getSaveRoot(), slot).listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (file.isFile()) {
+                        saves.put(slot + "/" + file.getName(), file);
+                    }
+                }
+            }
+        }
+        return saves;
+    }
+
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+    }
+
+    private void exportSave() {
+        if (findSaves().isEmpty()) {
+            toast(t("There is no save game yet.", "Belum ada save game."));
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        intent.putExtra(Intent.EXTRA_TITLE, "ctr-save.zip");
+        startActivityForResult(intent, REQUEST_EXPORT_SAVE);
+    }
+
+    private void writeSaveZip(Uri uri) {
+        try (ZipOutputStream zip = new ZipOutputStream(
+                getContentResolver().openOutputStream(uri))) {
+            for (Map.Entry<String, File> save : findSaves().entrySet()) {
+                zip.putNextEntry(new ZipEntry(save.getKey()));
+                try (InputStream in = new FileInputStream(save.getValue())) {
+                    copy(in, zip);
+                }
+                zip.closeEntry();
+            }
+        } catch (IOException | RuntimeException e) {
+            toast(t("Export failed.", "Ekspor gagal."));
+            return;
+        }
+        toast(t("Save game exported.", "Save game diekspor."));
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws IOException {
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int count;
+        while ((count = in.read(buffer)) != -1) {
+            total += count;
+            if (total > MAX_SAVE_BYTES) {
+                throw new IOException("too large");
+            }
+            out.write(buffer, 0, count);
+        }
+    }
+
+    private void pickSave() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQUEST_IMPORT_SAVE);
+    }
+
+    /** Reads the whole zip first, so a bad file never leaves a half-written save. */
+    private void readSaveZip(Uri uri) {
+        final Map<String, byte[]> saves = new LinkedHashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(getContentResolver().openInputStream(uri))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                // Only files directly inside a slot, so no path can escape the folder.
+                if (!entry.getName().matches("slot[01]/[A-Za-z0-9_-]+") || (saves.size() >= 64)) {
+                    continue;
+                }
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                copy(zip, bytes);
+                saves.put(entry.getName(), bytes.toByteArray());
+            }
+        } catch (IOException | RuntimeException e) {
+            saves.clear();
+        }
+
+        if (saves.isEmpty()) {
+            toast(t("No save game found in this file.", "Tidak ada save game di file ini."));
+            return;
+        }
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setMessage(t("Import this save? Saves with the same name will be replaced.",
+                        "Impor save ini? Save dengan nama sama akan diganti."))
+                .setPositiveButton(t("Import", "Impor"), (dialog, which) -> writeSaves(saves))
+                .setNegativeButton(t("Cancel", "Batal"), null)
+                .show();
+    }
+
+    private void writeSaves(Map<String, byte[]> saves) {
+        try {
+            // Keep the saves being replaced in memcards_backup.
+            File backup = new File(getStorageRoot(), "memcards_backup");
+            for (Map.Entry<String, File> old : findSaves().entrySet()) {
+                File target = new File(backup, old.getKey());
+                target.getParentFile().mkdirs();
+                try (InputStream in = new FileInputStream(old.getValue());
+                        OutputStream out = new FileOutputStream(target)) {
+                    copy(in, out);
+                }
+            }
+            for (Map.Entry<String, byte[]> save : saves.entrySet()) {
+                File target = new File(getSaveRoot(), save.getKey());
+                target.getParentFile().mkdirs();
+                try (OutputStream out = new FileOutputStream(target)) {
+                    out.write(save.getValue());
+                }
+            }
+        } catch (IOException e) {
+            toast(t("Import failed.", "Impor gagal."));
+            return;
+        }
+        toast(t("Save game imported.", "Save game diimpor."));
+    }
+
     private void selectDiscImage() {
         if (importInProgress) {
             return;
@@ -693,6 +842,17 @@ public final class CTRNativeLauncherActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if ((requestCode == REQUEST_EXPORT_SAVE) || (requestCode == REQUEST_IMPORT_SAVE)) {
+            if ((resultCode == RESULT_OK) && (data != null) && (data.getData() != null)) {
+                if (requestCode == REQUEST_EXPORT_SAVE) {
+                    writeSaveZip(data.getData());
+                } else {
+                    readSaveZip(data.getData());
+                }
+            }
+            return;
+        }
 
         if ((requestCode != REQUEST_DISC_IMAGE) || (resultCode != RESULT_OK) || (data == null) || (data.getData() == null)) {
             return;
@@ -738,18 +898,21 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         try {
             if (!assetDirectory.isDirectory() && !assetDirectory.mkdirs()) {
-                throw new IOException("Could not create the app asset directory");
+                throw new IOException(t("Could not create the app asset directory",
+                        "Folder aset aplikasi tidak bisa dibuat"));
             }
 
             if (temporary.exists() && !temporary.delete()) {
-                throw new IOException("Could not replace an incomplete import");
+                throw new IOException(t("Could not replace an incomplete import",
+                        "Impor yang belum selesai tidak bisa diganti"));
             }
 
             ContentResolver resolver = getContentResolver();
             try (InputStream input = resolver.openInputStream(uri);
                  FileOutputStream output = new FileOutputStream(temporary)) {
                 if (input == null) {
-                    throw new IOException("The selected file could not be opened");
+                    throw new IOException(t("The selected file could not be opened",
+                        "File yang dipilih tidak bisa dibuka"));
                 }
 
                 byte[] buffer = new byte[COPY_BUFFER_SIZE];
@@ -783,7 +946,8 @@ public final class CTRNativeLauncherActivity extends Activity {
             boolean chd = isChdImage(temporary);
 
             if (!chd && !isRetailDiscImage(temporary)) {
-                throw new IOException("The selected file is not a raw NTSC-U BIN or a CHD image");
+                throw new IOException(t("The selected file is not a raw NTSC-U BIN or a CHD image",
+                        "File yang dipilih bukan BIN NTSC-U atau CHD"));
             }
 
             File destination = chd ? getImportedChdImage() : getImportedBinImage();
@@ -792,15 +956,18 @@ public final class CTRNativeLauncherActivity extends Activity {
             // Only one disc image may be left behind, or which one loads becomes
             // a matter of which name the native side happens to look for first.
             if (other.exists() && !other.delete()) {
-                throw new IOException("Could not remove the previous disc image");
+                throw new IOException(t("Could not remove the previous disc image",
+                        "Disc image lama tidak bisa dihapus"));
             }
 
             if (destination.exists() && !destination.delete()) {
-                throw new IOException("Could not replace the previous disc image");
+                throw new IOException(t("Could not replace the previous disc image",
+                        "Disc image lama tidak bisa diganti"));
             }
 
             if (!temporary.renameTo(destination)) {
-                throw new IOException("Could not finish the disc image import");
+                throw new IOException(t("Could not finish the disc image import",
+                        "Impor disc image tidak bisa diselesaikan"));
             }
 
             runOnUiThread(this::finishImport);

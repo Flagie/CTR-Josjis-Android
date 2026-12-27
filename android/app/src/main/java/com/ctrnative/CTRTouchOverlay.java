@@ -194,9 +194,13 @@ public class CTRTouchOverlay extends View {
 
         final android.widget.LinearLayout bar = new android.widget.LinearLayout(context);
         final String[] names = { "Simpan", "Reset", "Batal" };
-        for (final String name : names) {
+        final String[] english = { "Save", "Reset", "Cancel" };
+        float density = context.getResources().getDisplayMetrics().density;
+        for (int i = 0; i < names.length; i++) {
+            final String name = names[i];
             final android.widget.Button button = new android.widget.Button(context);
-            button.setText(name);
+            button.setText(CTRUi.t(context, english[i], name));
+            CTRUi.slant(button, name.equals("Simpan"));
             button.setOnClickListener(v -> {
                 if (name.equals("Reset")) {
                     view.resetLayout();
@@ -207,7 +211,11 @@ public class CTRTouchOverlay extends View {
                 }
                 dialog.dismiss();
             });
-            bar.addView(button);
+            android.widget.LinearLayout.LayoutParams params =
+                    new android.widget.LinearLayout.LayoutParams(
+                            Math.round(130 * density), Math.round(48 * density));
+            params.setMargins(Math.round(5 * density), 0, Math.round(5 * density), 0);
+            bar.addView(button, params);
         }
 
         final android.widget.FrameLayout root = new android.widget.FrameLayout(context);
