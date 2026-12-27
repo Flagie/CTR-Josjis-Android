@@ -102,6 +102,8 @@ final class CTRDSSettings {
                 new int[] { 0, 3, 4, 5, 1 },
                 new String[] { "4:3", "16:9", "20:9", "21:9", "Auto" }, 4),
 
+        new Option("show_fps", "Show FPS", new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
+
         new Option("fxaa", "FXAA", new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
         // Default 0, matching g_ctrds.crt in game/ctrds/ctrds.c.
         new Option("crt", "CRT filter", new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),

@@ -299,15 +299,26 @@ public class CTRTouchOverlay extends View {
     }
 
     private boolean raceMode = false;
+    private boolean onMainMenu = false;
+
+    public void setOnMainMenu(boolean main) {
+        if (main == onMainMenu) {
+            return;
+        }
+        release(-1);
+        onMainMenu = main;
+        push();
+        invalidate();
+    }
 
     /** Menus only need the stick, X, triangle and START. */
     private boolean isShown(Btn b) {
         if (editMode) {
             return true;
         }
-        // MENU shows while driving, and is the only button in pad mode.
+        // MENU belongs to the main menu and character select, never gameplay.
         if (b.bit == BTN_MENU) {
-            return menuOnly || raceMode;
+            return onMainMenu;
         }
         if (menuOnly) {
             return false;

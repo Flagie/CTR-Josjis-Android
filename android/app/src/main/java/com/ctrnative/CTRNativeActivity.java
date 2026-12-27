@@ -152,6 +152,7 @@ public class CTRNativeActivity extends SDLActivity {
                 public void run() {
                     try {
                         touchOverlay.setRaceMode(nativeInRace() != 0);
+                        touchOverlay.setOnMainMenu(nativeOnMainMenu() != 0);
                     } catch (UnsatisfiedLinkError e) {
                         // native not up yet
                     }
@@ -164,6 +165,7 @@ public class CTRNativeActivity extends SDLActivity {
     }
 
     private static native int nativeInRace();
+    private static native int nativeOnMainMenu();
 
     /** SDL would unlock rotation for a resizable window; stay in landscape. */
     @Override
