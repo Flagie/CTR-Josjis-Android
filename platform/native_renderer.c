@@ -559,6 +559,7 @@ internal void NativeRenderer_DebugFrame(void)
 	         g_ctrds.smoothGeometry, g_ctrdsDebugFeedback, g_ctrds.debugMagenta, g_ctrds.debugNoFeedback, g_ctrds.debugNoHeat);
 	g_ctrdsDebugFeedback = 0;
 	Ctrds_DebugLog(line);
+	Ctrds_DebugTexDump((unsigned)(now / 1000));
 }
 
 void NativeRenderer_EndScene(void)
@@ -2973,7 +2974,7 @@ void NativeRenderer_PresentVRAMRectToViewport(int x, int y, int w, int h, int vi
 }
 
 // Debug mode: saves the finished frame as a small BMP, every 5 seconds and when
-// the screen is used as a texture (at most one per 2 seconds, 40 per session).
+// the screen is used as a texture (at most one per 2 seconds, the newest 40 are kept).
 internal void NativeRenderer_DebugShot(void)
 {
 	local_persist u64 last = 0;
@@ -2988,7 +2989,7 @@ internal void NativeRenderer_DebugShot(void)
 	FILE *f;
 
 	g_ctrdsDebugShotWanted = 0;
-	if (!g_ctrds.debugMode || (dir == NULL) || (g_ctrdsDebugShots >= 40) || ((now - last) < (wanted ? 2000u : 5000u)))
+	if (!g_ctrds.debugMode || (dir == NULL) || ((now - last) < (wanted ? 2000u : 5000u)))
 	{
 		return;
 	}
@@ -3015,7 +3016,7 @@ internal void NativeRenderer_DebugShot(void)
 	glReadPixels(0, 0, g_windowWidth, g_windowHeight, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)previous);
 
-	snprintf(path, sizeof(path), "%s/debug_%02d.bmp", dir, g_ctrdsDebugShots + 1);
+	snprintf(path, sizeof(path), "%s/debug_%02d.bmp", dir, (g_ctrdsDebugShots % 40) + 1);
 	f = fopen(path, "wb");
 	if (f != NULL)
 	{
@@ -3048,8 +3049,8 @@ internal void NativeRenderer_DebugShot(void)
 		fclose(f);
 		g_ctrdsDebugShots++;
 
-		snprintf(line, sizeof(line), "foto=%02d t=%u sebab=%s lev=%d uap=%d layar=%d tpage=%d clip=%d,%d,%dx%d noheat=%d nofeedback=%d",
-		         g_ctrdsDebugShots, (unsigned)(now / 1000), wanted ? "layar" : "berkala", g_ctrdsDebugLevel, g_ctrdsDebugHeat, g_ctrdsDebugFbTotal,
+		snprintf(line, sizeof(line), "foto=%02d berkas=debug_%02d t=%u sebab=%s lev=%d uap=%d layar=%d tpage=%d clip=%d,%d,%dx%d noheat=%d nofeedback=%d",
+		         g_ctrdsDebugShots, ((g_ctrdsDebugShots - 1) % 40) + 1, (unsigned)(now / 1000), wanted ? "layar" : "berkala", g_ctrdsDebugLevel, g_ctrdsDebugHeat, g_ctrdsDebugFbTotal,
 		         g_ctrdsDebugTpage, activeDrawEnv.clip.x, activeDrawEnv.clip.y, activeDrawEnv.clip.w, activeDrawEnv.clip.h, g_ctrds.debugNoHeat,
 		         g_ctrds.debugNoFeedback);
 		Ctrds_DebugLog(line);

@@ -1377,6 +1377,87 @@ int g_ctrdsDebugLevel = 0;
 int g_ctrdsDebugShots = 0;
 int g_ctrdsDebugShotWanted = 0;
 
+struct CtrdsDebugTexEntry
+{
+	int code, tpage, count, seen;
+	int screen[4];
+	int uv[4];
+};
+
+internal struct CtrdsDebugTexEntry s_debugTex[8];
+internal int s_debugTexUsed = 0;
+internal int s_debugTexMissed = 0;
+
+internal void Ctrds_DebugGrow(int *box, const int *add)
+{
+	box[0] = (add[0] < box[0]) ? add[0] : box[0];
+	box[1] = (add[1] < box[1]) ? add[1] : box[1];
+	box[2] = (add[2] > box[2]) ? add[2] : box[2];
+	box[3] = (add[3] > box[3]) ? add[3] : box[3];
+}
+
+void Ctrds_DebugTex(int code, int tpage, const int screen[4], const int uv[4], int seen)
+{
+	struct CtrdsDebugTexEntry *e;
+	int i;
+
+	for (i = 0; i < s_debugTexUsed; i++)
+	{
+		if ((s_debugTex[i].code == code) && (s_debugTex[i].tpage == tpage))
+		{
+			break;
+		}
+	}
+	if (i == 8)
+	{
+		s_debugTexMissed++;
+		return;
+	}
+
+	e = &s_debugTex[i];
+	if (i == s_debugTexUsed)
+	{
+		s_debugTexUsed++;
+		e->code = code;
+		e->tpage = tpage;
+		e->count = 0;
+		e->seen = 0;
+		for (int k = 0; k < 4; k++)
+		{
+			e->screen[k] = screen[k];
+			e->uv[k] = uv[k];
+		}
+		g_ctrdsDebugShotWanted = 1;
+	}
+	e->count++;
+	e->seen |= seen;
+	Ctrds_DebugGrow(e->screen, screen);
+	Ctrds_DebugGrow(e->uv, uv);
+}
+
+void Ctrds_DebugTexDump(unsigned second)
+{
+	char line[256];
+
+	for (int i = 0; i < s_debugTexUsed; i++)
+	{
+		const struct CtrdsDebugTexEntry *e = &s_debugTex[i];
+		const int format = (e->tpage >> 7) & 3;
+
+		snprintf(line, sizeof(line), "tex t=%u jenis=%02x tpage=%d halaman=%d,%d format=%s jumlah=%d layar=%d,%d..%d,%d uv=%d,%d..%d,%d terdeteksi=%d",
+		         second, e->code, e->tpage, (e->tpage & 0xf) << 6, (e->tpage & 0x10) ? 256 : 0, (format == 0) ? "4bit" : (format == 1) ? "8bit" : "16bit",
+		         e->count, e->screen[0], e->screen[1], e->screen[2], e->screen[3], e->uv[0], e->uv[1], e->uv[2], e->uv[3], e->seen);
+		Ctrds_DebugLog(line);
+	}
+	if (s_debugTexMissed > 0)
+	{
+		snprintf(line, sizeof(line), "tex t=%u lainnya=%d", second, s_debugTexMissed);
+		Ctrds_DebugLog(line);
+	}
+	s_debugTexUsed = 0;
+	s_debugTexMissed = 0;
+}
+
 // Appends to debug_gfx.txt next to ctrds.cfg. The file starts over each session
 // and stops growing after about half an hour of one line per second.
 void Ctrds_DebugLog(const char *line)
@@ -1386,7 +1467,7 @@ void Ctrds_DebugLog(const char *line)
 	const char *dir = NativeAssets_GetAssetDir();
 	FILE *f;
 
-	if ((dir == NULL) || (dir[0] == '\0') || (lines >= 1800))
+	if ((dir == NULL) || (dir[0] == '\0') || (lines >= 12000))
 	{
 		return;
 	}

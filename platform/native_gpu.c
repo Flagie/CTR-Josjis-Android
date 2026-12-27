@@ -1799,6 +1799,39 @@ void DrawAllSplits()
 
 // forward declarations
 int ParsePrimitive(P_TAG *polyTag);
+
+// Debug mode: parses one primitive and records it if it is textured from VRAM
+// x below 512, where the two frame buffers live.
+internal int NativeGpu_ParsePrimitiveLogged(P_TAG *polyTag)
+{
+	const int first = s_gpu.vertexIndex;
+	const int length = ParsePrimitive(polyTag);
+	const int code = polyTag->code & 0xfc;
+	const int tpage = activeDrawEnv.tpage;
+
+	if (g_ctrds.debugMode && (s_gpu.vertexIndex > first) && ((code & 4) != 0) && (((code & 0xe0) == 0x20) || ((code & 0xe0) == 0x60)) &&
+	    (((tpage & 0xf) << 6) < 512))
+	{
+		const GrVertex *v = &s_gpu.vertexBuffer[first];
+		int screen[4] = { v->x, v->y, v->x, v->y };
+		int uv[4] = { v->u, v->v, v->u, v->v };
+
+		for (int i = first + 1; i < s_gpu.vertexIndex; i++)
+		{
+			v = &s_gpu.vertexBuffer[i];
+			screen[0] = (v->x < screen[0]) ? v->x : screen[0];
+			screen[1] = (v->y < screen[1]) ? v->y : screen[1];
+			screen[2] = (v->x > screen[2]) ? v->x : screen[2];
+			screen[3] = (v->y > screen[3]) ? v->y : screen[3];
+			uv[0] = (v->u < uv[0]) ? v->u : uv[0];
+			uv[1] = (v->v < uv[1]) ? v->v : uv[1];
+			uv[2] = (v->u > uv[2]) ? v->u : uv[2];
+			uv[3] = (v->v > uv[3]) ? v->v : uv[3];
+		}
+		Ctrds_DebugTex(code, tpage, screen, uv, NativeGpu_TPageOverlapsActiveDrawPage(tpage));
+	}
+	return length;
+}
 int ParseTaglessPrimitive(u32 *command);
 
 internal bool NativeGpu_IsValidOTLink(uintptr_t link)
@@ -1913,7 +1946,7 @@ void ParsePrimitivesLinkedList(u32 *p, int singlePrimitive)
 	if (singlePrimitive)
 	{
 		P_TAG *polyTag = (P_TAG *)p;
-		ParsePrimitive(polyTag);
+		NativeGpu_ParsePrimitiveLogged(polyTag);
 
 		GPUDrawSplit *lastSplit = &s_gpu.splits[s_gpu.splitIndex];
 		lastSplit->numVerts = s_gpu.vertexIndex - lastSplit->startVertex;
@@ -1943,7 +1976,7 @@ void ParsePrimitivesLinkedList(u32 *p, int singlePrimitive)
 				int primLength = 0;
 				if (currentPacket < endPacket)
 				{
-					primLength = ParsePrimitive((P_TAG *)currentPacket);
+					primLength = NativeGpu_ParsePrimitiveLogged((P_TAG *)currentPacket);
 					currentPacket += (primLength + P_LEN) * sizeof(u32);
 				}
 

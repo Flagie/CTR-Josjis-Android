@@ -941,6 +941,7 @@ public final class CTRNativeLauncherActivity extends Activity {
                         }
                         zip.closeEntry();
                     }
+                    addExitReasons(zip);
                     toast(t("Log saved.", "Log disimpan."));
                 } catch (IOException | RuntimeException e) {
                     toast(t("Export failed.", "Ekspor gagal."));
@@ -954,6 +955,57 @@ public final class CTRNativeLauncherActivity extends Activity {
         }
 
         importDiscImage(data.getData());
+    }
+
+    /** Adds crash.txt and Android's own record of why the app's processes ended. */
+    private void addExitReasons(ZipOutputStream zip) throws IOException {
+        byte[] buffer = new byte[8192];
+        int count;
+        File root = getExternalFilesDir(null);
+        File crash = root == null ? null : new File(root, "crash.txt");
+        if (crash != null && crash.isFile()) {
+            zip.putNextEntry(new ZipEntry("crash.txt"));
+            try (InputStream in = new FileInputStream(crash)) {
+                while ((count = in.read(buffer)) != -1) {
+                    zip.write(buffer, 0, count);
+                }
+            }
+            zip.closeEntry();
+        }
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            return;
+        }
+        android.app.ActivityManager manager =
+                (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        StringBuilder text = new StringBuilder();
+        int index = 0;
+        for (android.app.ApplicationExitInfo info
+                : manager.getHistoricalProcessExitReasons(null, 0, 10)) {
+            index++;
+            text.append(index).append(". time=").append(new java.util.Date(info.getTimestamp()))
+                    .append(" process=").append(info.getProcessName())
+                    .append(" reason=").append(info.getReason())
+                    .append(" status=").append(info.getStatus())
+                    .append(" pss=").append(info.getPss())
+                    .append(" rss=").append(info.getRss())
+                    .append(" description=").append(info.getDescription())
+                    .append('\n');
+            // The trace (a tombstone for native crashes) is not always there.
+            try (InputStream in = info.getTraceInputStream()) {
+                if (in != null) {
+                    zip.putNextEntry(new ZipEntry("exit_trace_" + index + ".bin"));
+                    while ((count = in.read(buffer)) != -1) {
+                        zip.write(buffer, 0, count);
+                    }
+                    zip.closeEntry();
+                }
+            } catch (IOException e) {
+                text.append("   trace unreadable: ").append(e).append('\n');
+            }
+        }
+        zip.putNextEntry(new ZipEntry("exit_reasons.txt"));
+        zip.write(text.toString().getBytes("UTF-8"));
+        zip.closeEntry();
     }
 
     private long querySourceSize(Uri uri) {

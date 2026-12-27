@@ -291,6 +291,9 @@ extern struct CtrdsLayout g_ctrds;
 
 extern int g_ctrdsDebugFeedback; // screen-as-texture uses since the last log line
 void Ctrds_DebugLog(const char *line);
+// Debug: textured draws whose texture page lies in the frame buffer area of VRAM.
+void Ctrds_DebugTex(int code, int tpage, const int screen[4], const int uv[4], int seen);
+void Ctrds_DebugTexDump(unsigned second);
 extern int g_ctrdsDebugFbTotal;  // screen-as-texture uses this session
 extern int g_ctrdsDebugTpage;    // texture page of the last one
 extern int g_ctrdsDebugHeat;     // heat haze particles this frame
