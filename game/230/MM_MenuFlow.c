@@ -221,9 +221,12 @@ void MM_MenuProc_Main(struct RectMenu *mainMenu)
 		return;
 	}
 
-	// Arcade Mode
-	if (choose == LNG_ARCADE)
+	// Arcade Mode / Fair Play
+	if ((choose == LNG_ARCADE) || (choose == 0x2FE))
 	{
+#if defined(CTR_NATIVE)
+		g_ctrds.turboMaskOnly = (choose == 0x2FE) ? 1 : 0;
+#endif
 		// DONT change, should only work in Arcade, and VS
 		if ((gGT->gameMode2 & CHEAT_ONELAP) != 0)
 		{

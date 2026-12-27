@@ -452,7 +452,6 @@ public final class CTRNativeLauncherActivity extends Activity {
         { "P1 Turn", "Turn P1" },
         { "P1 Jump", "Jump P1" },
         { "P1 Gravity", "Gravity P1" },
-        { "Turbo & Mask only", "Fair Play" },
         { "Default", "Bawaan" },
     };
 
@@ -484,8 +483,7 @@ public final class CTRNativeLauncherActivity extends Activity {
                 "debug_no_heat" },
         { "touch_controls", "swap_face_buttons" },
         { "speed_stat_multiplier", "turn_stat_multiplier",
-                "jump_stat_multiplier", "gravity_stat_multiplier",
-                "turbo_mask_only" },
+                "jump_stat_multiplier", "gravity_stat_multiplier" },
         { "custom_char_enabled", "custom_char_model", "custom_char_icon",
                 "custom_char_engine", "custom_char_speed", "custom_char_turn",
                 "custom_char_jump", "custom_char_gravity" },

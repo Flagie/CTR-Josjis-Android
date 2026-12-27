@@ -438,7 +438,7 @@ void RECTMENU_GetWidth(struct RectMenu *m, s16 *width, b32 boolCheckSubmenu)
 	for (row = m->rows; row->stringIndex != -1; row++)
 	{
 		// width of string in each row
-		lineWidth = DecalFont_GetLineWidth(sdata->lngStrings[row->stringIndex & 0x7fff], fontType);
+		lineWidth = DecalFont_GetLineWidth(((row->stringIndex & 0x7fff) == 0x2FE) ? "FAIR PLAY" : sdata->lngStrings[row->stringIndex & 0x7fff], fontType);
 
 		// set new width if new max is found
 		if (*width < (lineWidth + 1))
@@ -621,13 +621,13 @@ LAB_80045e94:
 						{
 							textFlags |= 0x8000;
 						}
-						titleString = sdata->lngStrings[uVar5 & 0x7fff];
+						titleString = ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY" : sdata->lngStrings[uVar5 & 0x7fff];
 						index = local_2c;
 					}
 					else
 					{
 						textFlags |= 0x8000;
-						titleString = sdata->lngStrings[uVar5 & 0x7fff];
+						titleString = ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY" : sdata->lngStrings[uVar5 & 0x7fff];
 						sVar4 = (s16)(posX + menu->posX_prev + local_30);
 						index = posX_prev;
 					}

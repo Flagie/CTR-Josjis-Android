@@ -149,8 +149,6 @@ final class CTRDSSettings {
         new Option("turn_stat_multiplier", "Turn", TURN_VALUES, percentNames(TURN_VALUES), 100),
         new Option("jump_stat_multiplier", "Jump", JUMP_VALUES, percentNames(JUMP_VALUES), 100),
         new Option("gravity_stat_multiplier", "Gravity", GRAVITY_VALUES, percentNames(GRAVITY_VALUES), 100),
-        new Option("turbo_mask_only", "Fair Play",
-                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
 
         new Option("custom_char_enabled", "Custom character (P1)",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
