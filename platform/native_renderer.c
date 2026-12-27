@@ -551,12 +551,12 @@ internal void NativeRenderer_DebugFrame(void)
 
 	snprintf(line, sizeof(line),
 	         "t=%u win=%dx%d disp=%d,%d,%dx%d clip=%d,%d,%dx%d isbg=%d dfe=%d scale=%d target=%dx%d view=%d,%d,%dx%d "
-	         "aspect=%d fxaa=%d crt=%d far=%d smooth=%d feedback=%d magenta=%d nofeedback=%d",
+	         "aspect=%d fxaa=%d crt=%d far=%d smooth=%d feedback=%d magenta=%d nofeedback=%d noheat=%d",
 	         (unsigned)(now / 1000), g_windowWidth, g_windowHeight, activeDispEnv.disp.x, activeDispEnv.disp.y, activeDispEnv.disp.w,
 	         activeDispEnv.disp.h, activeDrawEnv.clip.x, activeDrawEnv.clip.y, activeDrawEnv.clip.w, activeDrawEnv.clip.h, activeDrawEnv.isbg,
 	         activeDrawEnv.dfe, s_internalScale, s_mainRenderTarget.width, s_mainRenderTarget.height, s_presentViewport.x, s_presentViewport.y,
 	         s_presentViewport.w, s_presentViewport.h, g_ctrds.aspectMode, g_ctrds.fxaa, g_ctrds.crt, g_ctrds.increaseDrawDistance,
-	         g_ctrds.smoothGeometry, g_ctrdsDebugFeedback, g_ctrds.debugMagenta, g_ctrds.debugNoFeedback);
+	         g_ctrds.smoothGeometry, g_ctrdsDebugFeedback, g_ctrds.debugMagenta, g_ctrds.debugNoFeedback, g_ctrds.debugNoHeat);
 	g_ctrdsDebugFeedback = 0;
 	Ctrds_DebugLog(line);
 }

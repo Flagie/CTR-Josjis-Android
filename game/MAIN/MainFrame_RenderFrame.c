@@ -872,6 +872,12 @@ void RenderAllHeatParticles(struct GameTracker *gGT)
 		return;
 	}
 
+	// Debug test: leave out the heat haze, which draws with the screen as texture.
+	if (g_ctrds.debugMode && g_ctrds.debugNoHeat)
+	{
+		return;
+	}
+
 	Torch_Main(gGT->particleList_heatWarp, &gGT->pushBuffer[0], &gGT->backBuffer->primMem, gGT->numPlyrCurrGame, gGT->swapchainIndex * 0x128);
 }
 

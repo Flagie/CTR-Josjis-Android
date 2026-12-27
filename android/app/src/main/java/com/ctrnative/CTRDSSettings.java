@@ -116,6 +116,8 @@ final class CTRDSSettings {
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
         new Option("debug_no_feedback", "Test: no screen-as-texture",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+        new Option("debug_no_heat", "Test: no heat haze",
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
 
         new Option("hd_art", "Upscaled 2D art",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),

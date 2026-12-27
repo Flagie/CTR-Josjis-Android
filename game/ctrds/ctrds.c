@@ -392,6 +392,7 @@ void Ctrds_SaveConfig(void)
 	fprintf(f, "debug_mode=%d\n", g_ctrds.debugMode);
 	fprintf(f, "debug_magenta=%d\n", g_ctrds.debugMagenta);
 	fprintf(f, "debug_no_feedback=%d\n", g_ctrds.debugNoFeedback);
+	fprintf(f, "debug_no_heat=%d\n", g_ctrds.debugNoHeat);
 	fprintf(f, "online=%d\n", Ctrds_OnlineEnabled() ? 1 : 0);
 	fprintf(f, "online_host=%s\n", Ctrds_OnlineConfig()->host);
 	fprintf(f, "online_port=%d\n", Ctrds_OnlineConfig()->port);
@@ -1643,6 +1644,10 @@ void Ctrds_LoadConfig(void)
 		else if (strncmp(line, "debug_no_feedback", 17) == 0)
 		{
 			g_ctrds.debugNoFeedback = value;
+		}
+		else if (strncmp(line, "debug_no_heat", 13) == 0)
+		{
+			g_ctrds.debugNoHeat = value;
 		}
 		else if (strncmp(line, "skip_hints", 10) == 0)
 		{

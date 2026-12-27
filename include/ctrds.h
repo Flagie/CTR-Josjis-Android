@@ -283,6 +283,7 @@ struct CtrdsLayout
 	int debugMode;            // 0 off (default), 1 = write debug_gfx.txt
 	int debugMagenta;         // test: clear every frame to magenta (needs debugMode)
 	int debugNoFeedback;      // test: skip screen-as-texture copies (needs debugMode)
+	int debugNoHeat;          // test: skip the heat haze effect (needs debugMode)
 
 };
 

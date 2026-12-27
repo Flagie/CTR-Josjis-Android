@@ -386,6 +386,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         { "Far", "Jauh" }, { "Debug mode", "Mode debug" },
         { "Test: magenta background", "Tes: latar ungu" },
         { "Test: no screen-as-texture", "Tes: tanpa layar jadi tekstur" },
+        { "Test: no heat haze", "Tes: matikan uap panas" },
     };
 
     private String word(String english) {
@@ -412,7 +413,8 @@ public final class CTRNativeLauncherActivity extends Activity {
     private static final String[][] TAB_KEYS = {
         { "internal_scale", "target_fps", "aspect_mode", "show_fps", "increase_draw_distance" },
         { "fxaa", "crt", "dither", "hd_art",
-                "debug_mode", "debug_magenta", "debug_no_feedback" },
+                "debug_mode", "debug_magenta", "debug_no_feedback",
+                "debug_no_heat" },
         { "touch_controls", "swap_face_buttons" },
         { "speed_stat_multiplier", "turn_stat_multiplier",
                 "jump_stat_multiplier", "gravity_stat_multiplier" },
@@ -603,7 +605,8 @@ public final class CTRNativeLauncherActivity extends Activity {
         }
         for (TextView value : optionValues) {
             String key = ((CTRDSSettings.Option) value.getTag()).key;
-            if (key.equals("debug_magenta") || key.equals("debug_no_feedback")) {
+            if (key.equals("debug_magenta") || key.equals("debug_no_feedback")
+                    || key.equals("debug_no_heat")) {
                 ((View) value.getParent()).setVisibility(on ? View.VISIBLE : View.GONE);
             }
         }
