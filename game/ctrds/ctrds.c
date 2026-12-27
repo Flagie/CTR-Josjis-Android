@@ -751,7 +751,7 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 		const s16 panelY = (s16)((CTRDS_GAME_HEIGHT - panelH) / 2);
 		const s16 rowsY = (s16)(panelY + 30);
 		struct CtrdsOnlineStatus st;
-		const char *footer = "LEFT/RIGHT CHANGES";
+		const char *footer = "L/R CHANGE   TRIANGLE: CLOSE";
 		char line[96];
 		RECT box;
 		int first = s_ctrdsSetting - visibleRows / 2;
@@ -1075,6 +1075,13 @@ void Ctrds_MaskMenuInput(struct GamepadSystem *gGamepads)
 		}
 
 		s_debounceMs = 0;
+	}
+
+	// Triangle is the game's own "back", and the touch controls show it here.
+	if ((tapped & BTN_TRIANGLE) != 0)
+	{
+		Ctrds_SetMenuOpen(0);
+		return;
 	}
 
 	tapped &= (BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT);
