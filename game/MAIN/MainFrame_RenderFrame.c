@@ -70,6 +70,7 @@ void MainFrame_RenderFrame(struct GameTracker *gGT, struct GamepadSystem *gGamep
 	{
 		Ctrds_DrawSettingsOnMainScreen(gGT);
 	}
+	Ctrds_DrawFps(gGT);
 #endif
 
 	if ((sdata->ptrActiveMenu != 0) || ((gGT->gameMode1 & END_OF_RACE) != 0))
