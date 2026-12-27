@@ -261,39 +261,32 @@ public class CTRTouchOverlay extends View {
         // physical size whatever the aspect ratio is.
         final float unit = Math.min(w, h);
         final float r = unit * 0.085f;
-        final float margin = unit * 0.07f;
 
         ring.setStrokeWidth(Math.max(2f, unit * 0.005f));
         label.setTextSize(r * 0.72f);
 
         stickR = unit * 0.20f;
         knobR = stickR * 0.42f;
-        stickCx = margin + stickR;
-        stickCy = h - margin - stickR;
+        // Default positions. Sideways distances are in short-edge units from the
+        // left edge, right edge or centre, so they hold on any screen width.
+        stickCx = unit * 0.269f;
+        stickCy = h * 0.730f;
         knobX = stickCx;
         knobY = stickCy;
 
-        // Face buttons in a diamond, bottom right.
-        final float faceCx = w - margin - r * 2.1f;
-        final float faceCy = h - margin - r * 2.1f;
-        final float spread = r * 1.85f;
+        place(BTN_L1, unit * 0.155f, h * 0.155f, r * 0.9f);
+        place(BTN_L2, unit * 0.342f, h * 0.155f, r * 0.8f);
+        place(BTN_R2, w - unit * 0.342f, h * 0.155f, r * 0.8f);
+        place(BTN_R1, w - unit * 0.156f, h * 0.155f, r * 0.9f);
+        place(BTN_MENU, w - unit * 0.127f, h * 0.054f, r * 0.72f);
 
-        place(BTN_CROSS,    faceCx,          faceCy + spread, r);
-        place(BTN_SQUARE,   faceCx - spread, faceCy,          r);
-        place(BTN_CIRCLE,   faceCx + spread, faceCy,          r);
-        place(BTN_TRIANGLE, faceCx,          faceCy - spread, r);
+        place(BTN_TRIANGLE, w - unit * 0.249f, h * 0.594f, r);
+        place(BTN_SQUARE,   w - unit * 0.406f, h * 0.752f, r);
+        place(BTN_CIRCLE,   w - unit * 0.092f, h * 0.752f, r);
+        place(BTN_CROSS,    w - unit * 0.249f, h * 0.908f, r);
 
-        // Shoulders above the face cluster.
-        place(BTN_L1, margin + r, margin + r, r * 0.9f);
-        place(BTN_R1, w - margin - r, margin + r, r * 0.9f);
-
-        place(BTN_L2, margin + r * 3.2f, margin + r, r * 0.8f);
-        place(BTN_R2, w - margin - r * 3.2f, margin + r, r * 0.8f);
-
-        // Start/Select centred along the top, out of the way.
-        place(BTN_START,  w * 0.5f + r * 1.6f, margin + r * 0.8f, r * 0.72f);
-        place(BTN_SELECT, w * 0.5f - r * 1.6f, margin + r * 0.8f, r * 0.72f);
-        place(BTN_MENU,   w * 0.5f, margin + r * 2.2f, r * 0.72f);
+        place(BTN_SELECT, w * 0.5f - unit * 0.198f, h * 0.920f, r * 0.72f);
+        place(BTN_START,  w * 0.5f + unit * 0.237f, h * 0.920f, r * 0.72f);
 
         loadLayout(w, h);
     }
