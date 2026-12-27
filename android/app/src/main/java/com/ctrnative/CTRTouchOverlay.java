@@ -39,6 +39,38 @@ public class CTRTouchOverlay extends View {
 
     /** Not a pad button: opens the port's settings list. Gamepad use only. */
     private static final int BTN_MENU = 0;
+
+    static final String[] HAPTIC_NAMES = { "Mati", "Ringan", "Sedang", "Kuat" };
+    private static final int[] HAPTIC_MS = { 0, 15, 28, 45 };
+    private static final int[] HAPTIC_AMPLITUDE = { 0, 70, 150, 255 };
+
+    static int hapticLevel(Context context) {
+        return context.getSharedPreferences("haptic", Context.MODE_PRIVATE)
+                .getInt("level", 2);
+    }
+
+    static void setHapticLevel(Context context, int level) {
+        context.getSharedPreferences("haptic", Context.MODE_PRIVATE)
+                .edit().putInt("level", level).apply();
+    }
+
+    /** One short buzz at the chosen strength. */
+    @SuppressWarnings("deprecation")
+    static void buzz(Context context) {
+        final int level = hapticLevel(context);
+        final android.os.Vibrator v =
+                (android.os.Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        if (level <= 0 || level >= HAPTIC_MS.length || v == null || !v.hasVibrator()) {
+            return;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            v.vibrate(android.os.VibrationEffect.createOneShot(HAPTIC_MS[level],
+                    v.hasAmplitudeControl() ? HAPTIC_AMPLITUDE[level]
+                            : android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+        } else {
+            v.vibrate(HAPTIC_MS[level]);
+        }
+    }
     private boolean menuOnly = false;
 
     static boolean menuButtonWithPad(Context context) {
@@ -551,6 +583,7 @@ public class CTRTouchOverlay extends View {
         for (Btn b : buttons) {
             if (isShown(b) && b.pointerId < 0 && b.contains(x, y)) {
                 b.pointerId = pointerId;
+                buzz(getContext());
                 if (b.bit == BTN_MENU) {
                     // Same path as Android's Back, which native turns into the menu.
                     org.libsdl.app.SDLActivity.onNativeKeyDown(android.view.KeyEvent.KEYCODE_BACK);
@@ -584,8 +617,12 @@ public class CTRTouchOverlay extends View {
         for (Btn b : buttons) {
             final boolean other = b.bit == BTN_CIRCLE || b.bit == BTN_SQUARE
                     || b.bit == BTN_TRIANGLE;
+            final boolean was = b.slid;
             b.slid = other && index >= 0 && isShown(b)
                     && b.contains(event.getX(index), event.getY(index));
+            if (b.slid && !was) {
+                buzz(getContext());
+            }
         }
     }
 

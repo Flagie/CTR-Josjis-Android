@@ -284,6 +284,11 @@ public final class CTRNativeLauncherActivity extends Activity {
         return page;
     }
 
+    private String hapticLabel() {
+        return "Getar tombol: "
+                + CTRTouchOverlay.HAPTIC_NAMES[CTRTouchOverlay.hapticLevel(this)];
+    }
+
     private String padUiLabel() {
         return "Saat gamepad terhubung: " + (CTRTouchOverlay.menuButtonWithPad(this)
                 ? "hanya tombol MENU" : "sembunyikan semua");
@@ -310,6 +315,17 @@ public final class CTRNativeLauncherActivity extends Activity {
         mapButton.setText("Mapping gamepad");
         mapButton.setOnClickListener(view -> CTRGamepadMapping.show(this));
         page.addView(mapButton, stacked(8));
+
+        Button hapticButton = new Button(this);
+        skin(hapticButton, false);
+        hapticButton.setText(hapticLabel());
+        hapticButton.setOnClickListener(view -> {
+            CTRTouchOverlay.setHapticLevel(this, (CTRTouchOverlay.hapticLevel(this) + 1)
+                    % CTRTouchOverlay.HAPTIC_NAMES.length);
+            hapticButton.setText(hapticLabel());
+            CTRTouchOverlay.buzz(this); // feel the new strength right away
+        });
+        page.addView(hapticButton, stacked(8));
 
         Button padButton = new Button(this);
         skin(padButton, false);
