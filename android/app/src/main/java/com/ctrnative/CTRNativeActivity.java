@@ -117,6 +117,7 @@ public class CTRNativeActivity extends SDLActivity {
     }
 
     private CTRTouchOverlay touchOverlay;
+    private boolean touchShowsMenuOnly;
     private Handler touchHandler;
 
     /**
@@ -197,10 +198,17 @@ public class CTRNativeActivity extends SDLActivity {
         }
 
         final boolean wanted = (mode == 1) || ((mode != 2) && (pads == 0));
-        final boolean shown = touchOverlay.getVisibility() == View.VISIBLE;
+        // With a pad, optionally keep just the MENU button on screen.
+        final boolean menuOnly = !wanted && (pads > 0) && (mode != 2)
+                && CTRTouchOverlay.menuButtonWithPad(this);
+        final boolean shown = touchOverlay.getVisibility() == View.VISIBLE
+                && !touchShowsMenuOnly;
+
+        touchShowsMenuOnly = menuOnly;
+        touchOverlay.setMenuOnly(menuOnly);
+        touchOverlay.setVisibility(wanted || menuOnly ? View.VISIBLE : View.GONE);
 
         if (wanted != shown) {
-            touchOverlay.setVisibility(wanted ? View.VISIBLE : View.GONE);
 
             try {
                 nativeTouchSetActive(wanted);

@@ -37,6 +37,30 @@ public class CTRTouchOverlay extends View {
 
     private static final int ALL_RELEASED = 0xFFFF;
 
+    /** Not a pad button: opens the port's settings list. Gamepad use only. */
+    private static final int BTN_MENU = 0;
+    private boolean menuOnly = false;
+
+    static boolean menuButtonWithPad(Context context) {
+        return context.getSharedPreferences("pad_ui", Context.MODE_PRIVATE)
+                .getBoolean("menu_button", true);
+    }
+
+    static void setMenuButtonWithPad(Context context, boolean on) {
+        context.getSharedPreferences("pad_ui", Context.MODE_PRIVATE)
+                .edit().putBoolean("menu_button", on).apply();
+    }
+
+    public void setMenuOnly(boolean only) {
+        if (only == menuOnly) {
+            return;
+        }
+        release(-1);
+        menuOnly = only;
+        push();
+        invalidate();
+    }
+
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -79,6 +103,7 @@ public class CTRTouchOverlay extends View {
         new Btn(BTN_R2,       "R2"),
         new Btn(BTN_START,    "START"),
         new Btn(BTN_SELECT,   "SELECT"),
+        new Btn(BTN_MENU,     "MENU"),
     };
 
     // Analog stick.
@@ -268,6 +293,7 @@ public class CTRTouchOverlay extends View {
         // Start/Select centred along the top, out of the way.
         place(BTN_START,  w * 0.5f + r * 1.6f, margin + r * 0.8f, r * 0.72f);
         place(BTN_SELECT, w * 0.5f - r * 1.6f, margin + r * 0.8f, r * 0.72f);
+        place(BTN_MENU,   w * 0.5f, margin + r * 2.2f, r * 0.72f);
 
         loadLayout(w, h);
     }
@@ -276,6 +302,12 @@ public class CTRTouchOverlay extends View {
 
     /** Menus only need the stick, X, triangle and START. */
     private boolean isShown(Btn b) {
+        if (editMode) {
+            return true;
+        }
+        if (menuOnly || b.bit == BTN_MENU) {
+            return menuOnly && b.bit == BTN_MENU;
+        }
         return raceMode || b.bit == BTN_CROSS || b.bit == BTN_TRIANGLE || b.bit == BTN_START;
     }
 
@@ -309,19 +341,59 @@ public class CTRTouchOverlay extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
 
-        // Stick well, then the knob at its current offset.
-        fill.setColor(Color.argb(60, 0, 0, 0));
-        canvas.drawCircle(stickCx, stickCy, stickR, fill);
-        canvas.drawCircle(stickCx, stickCy, stickR, ring);
-
-        fill.setColor(Color.argb(stickPointerId >= 0 ? 170 : 110, 255, 255, 255));
-        canvas.drawCircle(knobX, knobY, knobR, fill);
+        if (!menuOnly) {
+            drawStick(canvas);
+        }
 
         for (Btn b : buttons) {
             if (isShown(b)) {
                 drawButton(canvas, b);
             }
         }
+    }
+
+    /** Dark well with an orange rim and arrows, and a shaded orange knob. */
+    private void drawStick(Canvas canvas) {
+        final boolean held = stickPointerId >= 0;
+        final float stroke = ring.getStrokeWidth();
+
+        fill.setColor(Color.argb(105, 20, 18, 28));
+        canvas.drawCircle(stickCx, stickCy, stickR, fill);
+        ring.setColor(Color.argb(210, 255, 150, 60));
+        ring.setStrokeWidth(stroke * 2.2f);
+        canvas.drawCircle(stickCx, stickCy, stickR, ring);
+        ring.setColor(Color.argb(80, 255, 255, 255));
+        ring.setStrokeWidth(stroke);
+        canvas.drawCircle(stickCx, stickCy, stickR * 0.62f, ring);
+
+        // Four arrows, one path turned a quarter at a time.
+        final android.graphics.Path arrow = new android.graphics.Path();
+        arrow.moveTo(stickCx, stickCy - stickR * 0.90f);
+        arrow.lineTo(stickCx + stickR * 0.11f, stickCy - stickR * 0.74f);
+        arrow.lineTo(stickCx - stickR * 0.11f, stickCy - stickR * 0.74f);
+        arrow.close();
+        fill.setColor(Color.argb(200, 255, 190, 110));
+        for (int i = 0; i < 4; i++) {
+            canvas.drawPath(arrow, fill);
+            canvas.rotate(90f, stickCx, stickCy);
+        }
+
+        fill.setColor(Color.WHITE); // full alpha for the shader
+        fill.setShader(new android.graphics.RadialGradient(
+                knobX - knobR * 0.3f, knobY - knobR * 0.3f, knobR * 1.4f,
+                held ? Color.rgb(255, 220, 150) : Color.rgb(255, 180, 90),
+                held ? Color.rgb(230, 110, 20) : Color.rgb(150, 70, 20),
+                android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawCircle(knobX, knobY, knobR, fill);
+        fill.setShader(null);
+
+        ring.setColor(Color.argb(230, 255, 255, 255));
+        ring.setStrokeWidth(stroke * 1.4f);
+        canvas.drawCircle(knobX, knobY, knobR, ring);
+        canvas.drawCircle(knobX, knobY, knobR * 0.55f, ring);
+
+        ring.setStrokeWidth(stroke);
+        ring.setColor(Color.argb(150, 255, 255, 255));
     }
 
     /** PlayStation colours for the face buttons, orange for the rest. */
@@ -340,7 +412,8 @@ public class CTRTouchOverlay extends View {
         final int color = tint(b.bit);
         final boolean face = b.bit == BTN_CROSS || b.bit == BTN_CIRCLE
                 || b.bit == BTN_SQUARE || b.bit == BTN_TRIANGLE;
-        final boolean small = b.bit == BTN_START || b.bit == BTN_SELECT;
+        final boolean small = b.bit == BTN_START || b.bit == BTN_SELECT
+                || b.bit == BTN_MENU;
 
         // Round face buttons; pills for shoulders and START/SELECT.
         final float halfW = face ? b.r : b.r * (small ? 1.45f : 1.15f);
@@ -402,6 +475,17 @@ public class CTRTouchOverlay extends View {
 
         final int action = event.getActionMasked();
 
+        // Leave every other touch alone while only MENU is showing.
+        if (menuOnly && action == MotionEvent.ACTION_DOWN) {
+            boolean hit = false;
+            for (Btn b : buttons) {
+                hit |= b.bit == BTN_MENU && b.contains(event.getX(), event.getY());
+            }
+            if (!hit) {
+                return false;
+            }
+        }
+
         switch (action) {
         case MotionEvent.ACTION_DOWN:
         case MotionEvent.ACTION_POINTER_DOWN: {
@@ -459,13 +543,18 @@ public class CTRTouchOverlay extends View {
         for (Btn b : buttons) {
             if (isShown(b) && b.pointerId < 0 && b.contains(x, y)) {
                 b.pointerId = pointerId;
+                if (b.bit == BTN_MENU) {
+                    // Same path as Android's Back, which native turns into the menu.
+                    org.libsdl.app.SDLActivity.onNativeKeyDown(android.view.KeyEvent.KEYCODE_BACK);
+                    org.libsdl.app.SDLActivity.onNativeKeyUp(android.view.KeyEvent.KEYCODE_BACK);
+                }
                 return;
             }
         }
 
         // Anything in the lower-left quadrant that missed a button grabs the
         // stick, so the thumb does not have to find the well exactly.
-        if (stickPointerId < 0 && (Math.hypot(x - stickCx, y - stickCy) <= stickR * 1.2f
+        if (!menuOnly && stickPointerId < 0 && (Math.hypot(x - stickCx, y - stickCy) <= stickR * 1.2f
                 || (x < getWidth() * 0.5f && y > getHeight() * 0.35f))) {
             stickPointerId = pointerId;
             moveStick(x, y);

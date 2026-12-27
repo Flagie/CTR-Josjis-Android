@@ -275,7 +275,18 @@ public final class CTRNativeLauncherActivity extends Activity {
         settingsButton.setOnClickListener(view -> showSettings(true));
         page.addView(settingsButton, menuButton());
 
+        Button layoutButton = new Button(this);
+        skin(layoutButton, false);
+        layoutButton.setText("Atur posisi tombol sentuh");
+        layoutButton.setOnClickListener(view -> CTRTouchOverlay.showEditor(this));
+        page.addView(layoutButton, menuButton());
+
         return page;
+    }
+
+    private String padUiLabel() {
+        return "Saat gamepad terhubung: " + (CTRTouchOverlay.menuButtonWithPad(this)
+                ? "hanya tombol MENU" : "sembunyikan semua");
     }
 
     private LinearLayout buildSettingsPage() {
@@ -300,11 +311,15 @@ public final class CTRNativeLauncherActivity extends Activity {
         mapButton.setOnClickListener(view -> CTRGamepadMapping.show(this));
         page.addView(mapButton, stacked(8));
 
-        Button layoutButton = new Button(this);
-        skin(layoutButton, false);
-        layoutButton.setText("Atur posisi tombol sentuh");
-        layoutButton.setOnClickListener(view -> CTRTouchOverlay.showEditor(this));
-        page.addView(layoutButton, stacked(8));
+        Button padButton = new Button(this);
+        skin(padButton, false);
+        padButton.setText(padUiLabel());
+        padButton.setOnClickListener(view -> {
+            CTRTouchOverlay.setMenuButtonWithPad(this,
+                    !CTRTouchOverlay.menuButtonWithPad(this));
+            padButton.setText(padUiLabel());
+        });
+        page.addView(padButton, stacked(8));
 
         Button replaceButton = new Button(this);
         skin(replaceButton, false);
