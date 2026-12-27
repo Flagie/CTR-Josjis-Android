@@ -143,9 +143,30 @@ public class CTRNativeActivity extends SDLActivity {
                     touchHandler.postDelayed(this, 1500);
                 }
             }, 2500);
+
+            // Faster than the loop above so race buttons appear promptly.
+            touchHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        touchOverlay.setRaceMode(nativeInRace() != 0);
+                    } catch (UnsatisfiedLinkError e) {
+                        // native not up yet
+                    }
+                    touchHandler.postDelayed(this, 250);
+                }
+            }, 3000);
         } catch (Exception e) {
             Log.e(CTRDS_TAG, "touch controls unavailable: " + e.getMessage());
         }
+    }
+
+    private static native int nativeInRace();
+
+    /** Applies the gamepad mapping before SDL sees the key. */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        return super.dispatchKeyEvent(CTRGamepadMapping.remap(this, event));
     }
 
     private void updateTouchControls() {

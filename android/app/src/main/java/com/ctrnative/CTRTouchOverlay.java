@@ -26,6 +26,8 @@ public class CTRTouchOverlay extends View {
     private static final int BTN_RIGHT    = 0x0020;
     private static final int BTN_DOWN     = 0x0040;
     private static final int BTN_LEFT     = 0x0080;
+    private static final int BTN_L2       = 0x0100;
+    private static final int BTN_R2       = 0x0200;
     private static final int BTN_L1       = 0x0400;
     private static final int BTN_R1       = 0x0800;
     private static final int BTN_TRIANGLE = 0x1000;
@@ -67,6 +69,8 @@ public class CTRTouchOverlay extends View {
         new Btn(BTN_TRIANGLE, "△"), // look back
         new Btn(BTN_L1,       "L1"),     // hop
         new Btn(BTN_R1,       "R1"),     // hop
+        new Btn(BTN_L2,       "L2"),
+        new Btn(BTN_R2,       "R2"),
         new Btn(BTN_START,    "START"),
         new Btn(BTN_SELECT,   "SELECT"),
     };
@@ -129,9 +133,33 @@ public class CTRTouchOverlay extends View {
         place(BTN_L1, margin + r, margin + r, r * 0.9f);
         place(BTN_R1, w - margin - r, margin + r, r * 0.9f);
 
+        place(BTN_L2, margin + r * 3.2f, margin + r, r * 0.8f);
+        place(BTN_R2, w - margin - r * 3.2f, margin + r, r * 0.8f);
+
         // Start/Select centred along the top, out of the way.
         place(BTN_START,  w * 0.5f + r * 1.6f, margin + r * 0.8f, r * 0.72f);
         place(BTN_SELECT, w * 0.5f - r * 1.6f, margin + r * 0.8f, r * 0.72f);
+    }
+
+    private boolean raceMode = false;
+
+    /** Menus only need the stick, X, triangle and START. */
+    private boolean isShown(Btn b) {
+        return raceMode || b.bit == BTN_CROSS || b.bit == BTN_TRIANGLE || b.bit == BTN_START;
+    }
+
+    public void setRaceMode(boolean race) {
+        if (race == raceMode) {
+            return;
+        }
+        raceMode = race;
+        for (Btn b : buttons) {
+            if (!isShown(b)) {
+                b.pointerId = -1;
+            }
+        }
+        push();
+        invalidate();
     }
 
     private void place(int bit, float cx, float cy, float r) {
@@ -158,6 +186,10 @@ public class CTRTouchOverlay extends View {
         canvas.drawCircle(knobX, knobY, knobR, fill);
 
         for (Btn b : buttons) {
+            if (!isShown(b)) {
+                continue;
+            }
+
             final boolean down = b.pointerId >= 0;
 
             fill.setColor(down ? Color.argb(170, 255, 210, 120) : Color.argb(60, 0, 0, 0));
@@ -229,7 +261,7 @@ public class CTRTouchOverlay extends View {
 
     private void claim(int pointerId, float x, float y) {
         for (Btn b : buttons) {
-            if (b.pointerId < 0 && b.contains(x, y)) {
+            if (isShown(b) && b.pointerId < 0 && b.contains(x, y)) {
                 b.pointerId = pointerId;
                 return;
             }

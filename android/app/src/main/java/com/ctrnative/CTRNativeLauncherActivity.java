@@ -80,6 +80,27 @@ public final class CTRNativeLauncherActivity extends Activity {
         }
     }
 
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus) {
+            return;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            android.view.WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(android.view.WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+
     private File getStorageRoot() {
         File root = getExternalFilesDir(null);
         return (root != null) ? root : getFilesDir();
@@ -131,6 +152,22 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     private File getConfigFile() {
         return new File(getAssetDirectory(), "ctrds.cfg");
+    }
+
+    /** Rounded skin: solid orange for PLAY, dark with an orange edge otherwise. */
+    private void skin(Button b, boolean primary) {
+        android.graphics.drawable.GradientDrawable shape =
+                new android.graphics.drawable.GradientDrawable();
+        shape.setColor(primary ? COLOR_ACCENT : Color.rgb(44, 42, 50));
+        shape.setCornerRadius(dp(12));
+        shape.setStroke(dp(2), COLOR_ACCENT);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(90, 255, 255, 255)),
+                shape, null));
+        b.setTextColor(primary ? Color.BLACK : Color.WHITE);
+        b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        b.setAllCaps(false);
+        b.setStateListAnimator(null);
     }
 
     private int dp(int value) {
@@ -197,10 +234,17 @@ public final class CTRNativeLauncherActivity extends Activity {
         root.addView(buildSettingsPanel(), stacked(24));
 
         playButton = new Button(this);
+        skin(playButton, true);
         playButton.setText(R.string.launcher_play);
         playButton.setTextSize(18.0f);
         playButton.setOnClickListener(view -> startGame());
         root.addView(playButton, stacked(0));
+
+        final Button mapButton = new Button(this);
+        skin(mapButton, false);
+        mapButton.setText("Mapping gamepad");
+        mapButton.setOnClickListener(view -> CTRGamepadMapping.show(this));
+        root.addView(mapButton, stacked(0));
 
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -230,6 +274,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         panel.addView(importProgress, progressParams);
 
         importButton = new Button(this);
+        skin(importButton, false);
         importButton.setOnClickListener(view -> selectDiscImage());
         panel.addView(importButton);
 
@@ -256,6 +301,7 @@ public final class CTRNativeLauncherActivity extends Activity {
             row.addView(label, labelParams);
 
             final Button value = new Button(this);
+            skin(value, false);
             value.setMinWidth(dp(132));
             value.setText(settings.nameOf(option));
 
