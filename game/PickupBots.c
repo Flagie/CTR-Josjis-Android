@@ -547,9 +547,19 @@ static void PickupBots_UpdateBoss(void)
 	}
 }
 
+#if defined(CTR_NATIVE)
+#include <ctrds.h>
+#endif
+
 void PickupBots_Update(void)
 {
 	// NOTE(aalhendi): ASM-verified NTSC-U 926 0x800408b8-0x800414f4.
+#if defined(CTR_NATIVE)
+	if (g_ctrds.turboMaskOnly)
+	{
+		return;
+	}
+#endif
 	struct GameTracker *gGT = sdata->gGT;
 
 	if ((gGT->numBotsNextGame == 0) || (gGT->elapsedEventTime < PICKUPBOTS_UPDATE_START_DELAY))

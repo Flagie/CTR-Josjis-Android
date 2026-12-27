@@ -247,12 +247,20 @@ void INSTANCE_Death(struct Instance *inst)
 
 // param1 - pointer to Instance Descriptions
 // param2 - number of instances
+#if defined(CTR_NATIVE)
+#include <ctrds.h>
+#endif
+
 void INSTANCE_LevInitAll(struct InstDef *levInstDef, int numInst)
 {
 	u16 modelID;
 	struct Instance *inst;
 	struct MetaDataMODEL *meta;
 	struct GameTracker *gGT = sdata->gGT;
+#if defined(CTR_NATIVE)
+	int fpKeptPos[128][3];
+	int fpKeptCount = 0;
+#endif
 
 	for (int i = 0; i < numInst; i++)
 	{
@@ -303,6 +311,43 @@ void INSTANCE_LevInitAll(struct InstDef *levInstDef, int numInst)
 		// instace -> instDef
 		// the two are now linked on both ends
 		inst->instDef = levInstDef;
+#if defined(CTR_NATIVE)
+		if (g_ctrds.turboMaskOnly && (inst->model != NULL))
+		{
+			if (inst->model->id == PU_FRUIT_CRATE)
+			{
+				inst->flags |= HIDE_MODEL;
+			}
+			else if (inst->model->id == PU_RANDOM_CRATE)
+			{
+				int nearby = 0;
+				const int cx = levInstDef->pos[0];
+				const int cy = levInstDef->pos[1];
+				const int cz = levInstDef->pos[2];
+				for (int k = 0; k < fpKeptCount; k++)
+				{
+					const int dx = cx - fpKeptPos[k][0];
+					const int dy = cy - fpKeptPos[k][1];
+					const int dz = cz - fpKeptPos[k][2];
+					if ((dx * dx + dy * dy + dz * dz) < (1400 * 1400))
+					{
+						nearby++;
+					}
+				}
+				if (nearby >= 2)
+				{
+					inst->flags |= HIDE_MODEL;
+				}
+				else if (fpKeptCount < 128)
+				{
+					fpKeptPos[fpKeptCount][0] = cx;
+					fpKeptPos[fpKeptCount][1] = cy;
+					fpKeptPos[fpKeptCount][2] = cz;
+					fpKeptCount++;
+				}
+			}
+		}
+#endif
 
 		inst->vertSplit = 0;
 		inst->specLightX = 1;
