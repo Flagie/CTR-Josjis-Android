@@ -1341,6 +1341,21 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeTouchInput(JNI
 // The frame cap, so the Java side can ask the display for a matching refresh
 // rate. Reading ctrds.cfg again from Java would be a second parser of the same
 // file that could disagree with this one.
+// Non-zero while the player is driving (race or adventure hub), not paused.
+JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeInRace(JNIEnv *env, jclass cls)
+{
+	(void)env;
+	(void)cls;
+
+	if ((sdata == NULL) || (sdata->gGT == NULL))
+		return 0;
+
+	if (sdata->gGT->gameMode1 & (PAUSE_ALL | MAIN_MENU | GAME_CUTSCENE | LOADING))
+		return 0;
+
+	return (jint)(Ctrds_InRace() || ((sdata->gGT->gameMode1 & ADVENTURE_ARENA) != 0));
+}
+
 JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeTargetFps(JNIEnv *env, jclass cls)
 {
 	(void)env;
