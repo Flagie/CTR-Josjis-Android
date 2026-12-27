@@ -1368,6 +1368,22 @@ JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeInRace(JNIEnv 
 	return (jint)(Ctrds_InRace() || ((sdata->gGT->gameMode1 & ADVENTURE_ARENA) != 0));
 }
 
+// Player 1's motor bytes for this frame: bit 8 = small motor on, low byte =
+// large motor strength. Read straight from the game because the retail pad
+// handshake never completes natively, so PadSetAct is never called.
+JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeShock(JNIEnv *env, jclass cls)
+{
+	(void)env;
+	(void)cls;
+
+	if ((sdata == NULL) || (sdata->gGT == NULL) || (sdata->gGamepads == NULL) || (sdata->gGT->gameMode1 & (PAUSE_ALL | LOADING)))
+		return 0;
+
+	const struct GamepadBuffer *pad = &sdata->gGamepads->gamepad[0];
+
+	return (jint)((pad->motorSubmit[0] ? 0x100 : 0) | pad->motorSubmit[1]);
+}
+
 JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeTargetFps(JNIEnv *env, jclass cls)
 {
 	(void)env;
