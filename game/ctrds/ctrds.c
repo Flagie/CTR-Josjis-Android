@@ -102,6 +102,7 @@ struct CtrdsLayout g_ctrds = {
     .unlockAllPortals = 0,
     .skipIntro = 0,
     .skipHints = 0,
+    .showFps = 1,
 };
 
 // Companion replacement for data.hud_1P_P1. Slots the companion does not use
@@ -296,6 +297,7 @@ enum CtrdsSetting
 {
 	CTRDS_SET_RESOLUTION = 0,
 	CTRDS_SET_FPS,
+	CTRDS_SET_SHOW_FPS,
 	CTRDS_SET_ASPECT,
 	CTRDS_SET_FXAA,
 	CTRDS_SET_CRT,
@@ -383,6 +385,7 @@ void Ctrds_SaveConfig(void)
 	fprintf(f, "unlock_all_portals=%d\n", g_ctrds.unlockAllPortals);
 	fprintf(f, "skip_intro=%d\n", g_ctrds.skipIntro);
 	fprintf(f, "skip_hints=%d\n", g_ctrds.skipHints);
+	fprintf(f, "show_fps=%d\n", g_ctrds.showFps);
 	fprintf(f, "online=%d\n", Ctrds_OnlineEnabled() ? 1 : 0);
 	fprintf(f, "online_host=%s\n", Ctrds_OnlineConfig()->host);
 	fprintf(f, "online_port=%d\n", Ctrds_OnlineConfig()->port);
@@ -441,6 +444,10 @@ internal void Ctrds_AdjustSetting(int delta)
 		g_ctrds.targetFps = s_ctrdsFpsSteps[found];
 		break;
 	}
+
+	case CTRDS_SET_SHOW_FPS:
+		g_ctrds.showFps = !g_ctrds.showFps;
+		break;
 
 	case CTRDS_SET_ASPECT:
 	{
@@ -572,6 +579,9 @@ internal void Ctrds_FormatSetting(int row, char *line, size_t size)
 		{
 			snprintf(line, size, "%s FPS CAP  %d", marker, g_ctrds.targetFps);
 		}
+		break;
+	case CTRDS_SET_SHOW_FPS:
+		snprintf(line, size, "%s SHOW FPS  %s", marker, g_ctrds.showFps ? "ON" : "OFF");
 		break;
 	case CTRDS_SET_ASPECT:
 	{
@@ -838,6 +848,34 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 		box.h = CTRDS_GAME_HEIGHT;
 		RECTMENU_DrawInnerRect(&box, 0, ot);
 	}
+}
+
+// Frames the game actually drew, averaged over half a second. Bottom centre is
+// the one spot the race HUD leaves empty.
+void Ctrds_DrawFps(struct GameTracker *gGT)
+{
+	local_persist uint64_t s_since = 0;
+	local_persist int s_frames = 0;
+	local_persist char s_text[16] = "";
+
+	const uint64_t now = SDL_GetTicks();
+
+	s_frames++;
+	if ((now - s_since) >= 500)
+	{
+		snprintf(s_text, sizeof(s_text), "FPS %d", (int)(((uint64_t)s_frames * 1000 + (now - s_since) / 2) / (now - s_since)));
+		s_since = now;
+		s_frames = 0;
+	}
+
+	// Only where the font is known to be loaded.
+	if (!g_ctrds.showFps || !Ctrds_MenuAvailableHere())
+	{
+		return;
+	}
+
+	DecalFont_DrawLineOT(s_text, (s16)(SCREEN_WIDTH / 2), (s16)(CTRDS_GAME_HEIGHT - 12), FONT_SMALL, JUSTIFY_CENTER | WHITE,
+	    gGT->pushBuffer_UI.ptrOT);
 }
 
 // Main menu (drawn on the title screen itself) or mid-race (drawn over the
@@ -1545,6 +1583,10 @@ void Ctrds_LoadConfig(void)
 		else if (strncmp(line, "skip_intro", 10) == 0)
 		{
 			g_ctrds.skipIntro = value;
+		}
+		else if (strncmp(line, "show_fps", 8) == 0)
+		{
+			g_ctrds.showFps = value;
 		}
 		else if (strncmp(line, "skip_hints", 10) == 0)
 		{
