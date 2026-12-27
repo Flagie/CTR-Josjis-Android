@@ -288,7 +288,11 @@ int RB_CrateWeapon_ThCollide(struct Thread *crateThread, struct Thread *collidin
 
 			driver->heldItemID = HELD_ITEM_ROULETTE;
 			driver->numTimesHitWeaponBox++;
+#if defined(CTR_NATIVE)
+			driver->itemRollTimer = g_ctrds.turboMaskOnly ? 160 : 90;
+#else
 			driver->itemRollTimer = 90;
+#endif
 
 			if ((sdata->gGT->gameMode1 & ROLLING_ITEM) == 0)
 			{

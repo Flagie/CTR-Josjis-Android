@@ -1,4 +1,7 @@
 #include <common.h>
+#if defined(CTR_NATIVE)
+#include <ctrds.h>
+#endif
 
 enum
 {
@@ -215,6 +218,17 @@ void BOTS_Adv_AdjustDifficulty(void)
 	if ((gameMode1 & ARCADE_MODE) != 0)
 	{
 		currDifficulty = (u16)gGT->arcadeDifficulty;
+#if defined(CTR_NATIVE)
+		if (g_ctrds.turboMaskOnly)
+		{
+			if (currDifficulty < 0xa0)
+				currDifficulty = 0xa0;
+			else if (currDifficulty < 0xf0)
+				currDifficulty = 0xf0;
+			else
+				currDifficulty = BOTS_DIFFICULTY_SUPERHARD;
+		}
+#endif
 
 		if ((gameMode2 & CHEAT_SUPERHARD) != 0)
 		{
