@@ -111,6 +111,12 @@ final class CTRDSSettings {
         // which hides its 15-bit colour banding.
         new Option("dither", "Dither", new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
 
+        new Option("debug_mode", "Debug mode", new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+        new Option("debug_magenta", "Test: magenta background",
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+        new Option("debug_no_feedback", "Test: no screen-as-texture",
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+
         new Option("hd_art", "Upscaled 2D art",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
 

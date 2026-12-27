@@ -46,6 +46,8 @@ public final class CTRNativeLauncherActivity extends Activity {
     private static final int REQUEST_DISC_IMAGE = 1001;
     private static final int REQUEST_EXPORT_SAVE = 1002;
     private static final int REQUEST_IMPORT_SAVE = 1003;
+    private static final int REQUEST_EXPORT_LOG = 1004;
+    private View debugLogRow;
     /** A memory card file is far smaller than this; anything bigger is not a save. */
     private static final int MAX_SAVE_BYTES = 1024 * 1024;
     private static final int COPY_BUFFER_SIZE = 1024 * 1024;
@@ -381,7 +383,9 @@ public final class CTRNativeLauncherActivity extends Activity {
         { "Skip intro", "Lewati intro" }, { "Skip hints", "Lewati petunjuk" },
         { "Off", "Mati" }, { "On", "Nyala" }, { "Unlimited", "Tanpa batas" },
         { "Auto", "Otomatis" }, { "Always", "Selalu" }, { "Never", "Tidak pernah" },
-        { "Far", "Jauh" },
+        { "Far", "Jauh" }, { "Debug mode", "Mode debug" },
+        { "Test: magenta background", "Tes: latar ungu" },
+        { "Test: no screen-as-texture", "Tes: tanpa layar jadi tekstur" },
     };
 
     private String word(String english) {
@@ -407,7 +411,8 @@ public final class CTRNativeLauncherActivity extends Activity {
     /** Which ctrds.cfg keys each of the first five tabs shows. */
     private static final String[][] TAB_KEYS = {
         { "internal_scale", "target_fps", "aspect_mode", "show_fps", "increase_draw_distance" },
-        { "fxaa", "crt", "dither", "hd_art" },
+        { "fxaa", "crt", "dither", "hd_art",
+                "debug_mode", "debug_magenta", "debug_no_feedback" },
         { "touch_controls", "swap_face_buttons" },
         { "speed_stat_multiplier", "turn_stat_multiplier",
                 "jump_stat_multiplier", "gravity_stat_multiplier" },
@@ -462,6 +467,12 @@ public final class CTRNativeLauncherActivity extends Activity {
                 for (String key : TAB_KEYS[i]) {
                     addOptionRow(rows, key);
                 }
+            }
+            if (TAB_NAMES[i].equals("Grafis")) {
+                Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
+                log.setOnClickListener(view -> exportDebugLog());
+                debugLogRow = (View) log.getParent();
+                updateDebugRows();
             }
             if (TAB_NAMES[i].equals("Kontrol")) {
                 addControlRows(rows);
@@ -575,6 +586,45 @@ public final class CTRNativeLauncherActivity extends Activity {
         settings.cycle(option, direction);
         value.setText(word(settings.nameOf(option)));
         settings.save();
+        updateDebugRows();
+    }
+
+    /** The test switches and the log button only show while debug mode is on. */
+    private void updateDebugRows() {
+        if (debugLogRow == null) {
+            return;
+        }
+        boolean on = false;
+        for (TextView value : optionValues) {
+            CTRDSSettings.Option option = (CTRDSSettings.Option) value.getTag();
+            if (option.key.equals("debug_mode")) {
+                on = option.names[1].equals(settings.nameOf(option));
+            }
+        }
+        for (TextView value : optionValues) {
+            String key = ((CTRDSSettings.Option) value.getTag()).key;
+            if (key.equals("debug_magenta") || key.equals("debug_no_feedback")) {
+                ((View) value.getParent()).setVisibility(on ? View.VISIBLE : View.GONE);
+            }
+        }
+        debugLogRow.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    private File getDebugLog() {
+        return new File(getAssetDirectory(), "debug_gfx.txt");
+    }
+
+    private void exportDebugLog() {
+        if (!getDebugLog().isFile()) {
+            toast(t("No log yet. Play first with debug mode on.",
+                    "Belum ada log. Main dulu dengan mode debug nyala."));
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, "debug_gfx.txt");
+        startActivityForResult(intent, REQUEST_EXPORT_LOG);
     }
 
     private Button addActionRow(LinearLayout rows, String label, String text) {
@@ -862,6 +912,19 @@ public final class CTRNativeLauncherActivity extends Activity {
                     writeSaveZip(data.getData());
                 } else {
                     readSaveZip(data.getData());
+                }
+            }
+            return;
+        }
+
+        if (requestCode == REQUEST_EXPORT_LOG) {
+            if ((resultCode == RESULT_OK) && (data != null) && (data.getData() != null)) {
+                try (InputStream in = new FileInputStream(getDebugLog());
+                        OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                    copy(in, out);
+                    toast(t("Log saved.", "Log disimpan."));
+                } catch (IOException | RuntimeException e) {
+                    toast(t("Export failed.", "Ekspor gagal."));
                 }
             }
             return;

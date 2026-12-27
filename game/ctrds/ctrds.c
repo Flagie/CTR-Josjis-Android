@@ -389,6 +389,9 @@ void Ctrds_SaveConfig(void)
 	fprintf(f, "skip_intro=%d\n", g_ctrds.skipIntro);
 	fprintf(f, "skip_hints=%d\n", g_ctrds.skipHints);
 	fprintf(f, "show_fps=%d\n", g_ctrds.showFps);
+	fprintf(f, "debug_mode=%d\n", g_ctrds.debugMode);
+	fprintf(f, "debug_magenta=%d\n", g_ctrds.debugMagenta);
+	fprintf(f, "debug_no_feedback=%d\n", g_ctrds.debugNoFeedback);
 	fprintf(f, "online=%d\n", Ctrds_OnlineEnabled() ? 1 : 0);
 	fprintf(f, "online_host=%s\n", Ctrds_OnlineConfig()->host);
 	fprintf(f, "online_port=%d\n", Ctrds_OnlineConfig()->port);
@@ -1350,6 +1353,32 @@ const struct CtrdsOnlineConfig *Ctrds_OnlineConfig(void)
 	return &s_onlineConfig;
 }
 
+int g_ctrdsDebugFeedback = 0;
+
+// Appends to debug_gfx.txt next to ctrds.cfg. The file starts over each session
+// and stops growing after about half an hour of one line per second.
+void Ctrds_DebugLog(const char *line)
+{
+	local_persist int lines = 0;
+	char path[1024];
+	const char *dir = NativeAssets_GetAssetDir();
+	FILE *f;
+
+	if ((dir == NULL) || (dir[0] == '\0') || (lines >= 1800))
+	{
+		return;
+	}
+
+	snprintf(path, sizeof(path), "%s/debug_gfx.txt", dir);
+	f = fopen(path, (lines == 0) ? "w" : "a");
+	if (f != NULL)
+	{
+		fprintf(f, "%s\n", line);
+		fclose(f);
+		lines++;
+	}
+}
+
 void Ctrds_LoadConfig(void)
 {
 	char path[1024];
@@ -1602,6 +1631,18 @@ void Ctrds_LoadConfig(void)
 		else if (strncmp(line, "show_fps", 8) == 0)
 		{
 			g_ctrds.showFps = value;
+		}
+		else if (strncmp(line, "debug_mode", 10) == 0)
+		{
+			g_ctrds.debugMode = value;
+		}
+		else if (strncmp(line, "debug_magenta", 13) == 0)
+		{
+			g_ctrds.debugMagenta = value;
+		}
+		else if (strncmp(line, "debug_no_feedback", 17) == 0)
+		{
+			g_ctrds.debugNoFeedback = value;
 		}
 		else if (strncmp(line, "skip_hints", 10) == 0)
 		{

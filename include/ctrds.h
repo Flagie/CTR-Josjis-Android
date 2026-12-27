@@ -280,10 +280,16 @@ struct CtrdsLayout
 	int skipIntro;            // 0 off (default), 1 = skip SCEA/copyright/ND crate intro
 	int skipHints;            // 0 off (default), 1 = skip adventure mode mask hints
 	int showFps;              // 1 = frame counter at the bottom of the screen
+	int debugMode;            // 0 off (default), 1 = write debug_gfx.txt
+	int debugMagenta;         // test: clear every frame to magenta (needs debugMode)
+	int debugNoFeedback;      // test: skip screen-as-texture copies (needs debugMode)
 
 };
 
 extern struct CtrdsLayout g_ctrds;
+
+extern int g_ctrdsDebugFeedback; // screen-as-texture uses since the last log line
+void Ctrds_DebugLog(const char *line);
 
 // Companion replacement for data.hud_1P_P1. Same 20 slots, same meaning.
 //

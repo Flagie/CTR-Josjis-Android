@@ -1581,6 +1581,15 @@ internal void NativeGpu_PrepareFramebufferFeedback(int tpage)
 		return;
 	}
 
+	if (g_ctrds.debugMode)
+	{
+		g_ctrdsDebugFeedback++;
+		if (g_ctrds.debugNoFeedback)
+		{
+			return;
+		}
+	}
+
 	if (s_gpu.framebufferFeedbackRunActive)
 	{
 		return;
