@@ -22,6 +22,8 @@
              nothing to validate and exits, which reads as a crash. -->
         <activity
             android:name=".CTRNativeLauncherActivity"
+            android:screenOrientation="sensorLandscape"
+            android:resizeableActivity="false"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout"
             android:label="CTR Fusion"
             android:exported="true">
