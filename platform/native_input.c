@@ -1338,6 +1338,18 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeTouchInput(JNI
 	Platform_InputApplyTouchAxes(0, (int)stickX, (int)stickY);
 }
 
+// Title screen, mode select and character select.
+JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeOnMainMenu(JNIEnv *env, jclass cls)
+{
+	(void)env;
+	(void)cls;
+
+	if ((sdata == NULL) || (sdata->gGT == NULL) || (sdata->gGT->gameMode1 & LOADING))
+		return 0;
+
+	return (jint)Ctrds_OnMainMenu();
+}
+
 // The frame cap, so the Java side can ask the display for a matching refresh
 // rate. Reading ctrds.cfg again from Java would be a second parser of the same
 // file that could disagree with this one.
