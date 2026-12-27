@@ -258,8 +258,9 @@ void INSTANCE_LevInitAll(struct InstDef *levInstDef, int numInst)
 	struct MetaDataMODEL *meta;
 	struct GameTracker *gGT = sdata->gGT;
 #if defined(CTR_NATIVE)
-	int fpKeptPos[128][3];
-	int fpKeptCount = 0;
+	struct Instance *fpCrates[128];
+	int fpCratePos[128][3];
+	int fpCrateCount = 0;
 #endif
 
 	for (int i = 0; i < numInst; i++)
@@ -317,34 +318,15 @@ void INSTANCE_LevInitAll(struct InstDef *levInstDef, int numInst)
 			if (inst->model->id == PU_FRUIT_CRATE)
 			{
 				inst->flags |= HIDE_MODEL;
+				inst->flags &= ~DRAW_COLLISION_MASK;
 			}
-			else if (inst->model->id == PU_RANDOM_CRATE)
+			else if ((inst->model->id == PU_RANDOM_CRATE) && (fpCrateCount < 128))
 			{
-				int nearby = 0;
-				const int cx = levInstDef->pos.x;
-				const int cy = levInstDef->pos.y;
-				const int cz = levInstDef->pos.z;
-				for (int k = 0; k < fpKeptCount; k++)
-				{
-					const int dx = cx - fpKeptPos[k][0];
-					const int dy = cy - fpKeptPos[k][1];
-					const int dz = cz - fpKeptPos[k][2];
-					if ((dx * dx + dy * dy + dz * dz) < (1400 * 1400))
-					{
-						nearby++;
-					}
-				}
-				if (nearby >= 2)
-				{
-					inst->flags |= HIDE_MODEL;
-				}
-				else if (fpKeptCount < 128)
-				{
-					fpKeptPos[fpKeptCount][0] = cx;
-					fpKeptPos[fpKeptCount][1] = cy;
-					fpKeptPos[fpKeptCount][2] = cz;
-					fpKeptCount++;
-				}
+				fpCrates[fpCrateCount] = inst;
+				fpCratePos[fpCrateCount][0] = levInstDef->pos.x;
+				fpCratePos[fpCrateCount][1] = levInstDef->pos.y;
+				fpCratePos[fpCrateCount][2] = levInstDef->pos.z;
+				fpCrateCount++;
 			}
 		}
 #endif
@@ -448,6 +430,55 @@ void INSTANCE_LevInitAll(struct InstDef *levInstDef, int numInst)
 		// next InstDef
 		levInstDef++;
 	}
+
+#if defined(CTR_NATIVE)
+	if (g_ctrds.turboMaskOnly && (fpCrateCount > 0))
+	{
+		// Fisher-Yates shuffle so the 2 kept crates per row vary each race
+		for (int i = fpCrateCount - 1; i > 0; i--)
+		{
+			int j = (int)((u32)MixRNG_Scramble() % (u32)(i + 1));
+			struct Instance *tmpInst = fpCrates[i];
+			fpCrates[i] = fpCrates[j];
+			fpCrates[j] = tmpInst;
+			for (int a = 0; a < 3; a++)
+			{
+				int tmpP = fpCratePos[i][a];
+				fpCratePos[i][a] = fpCratePos[j][a];
+				fpCratePos[j][a] = tmpP;
+			}
+		}
+
+		int keptPos[128][3];
+		int keptCount = 0;
+		for (int i = 0; i < fpCrateCount; i++)
+		{
+			int nearby = 0;
+			for (int k = 0; k < keptCount; k++)
+			{
+				const int dx = fpCratePos[i][0] - keptPos[k][0];
+				const int dy = fpCratePos[i][1] - keptPos[k][1];
+				const int dz = fpCratePos[i][2] - keptPos[k][2];
+				if ((dx * dx + dy * dy + dz * dz) < (1400 * 1400))
+				{
+					nearby++;
+				}
+			}
+			if (nearby >= 2)
+			{
+				fpCrates[i]->flags |= HIDE_MODEL;
+				fpCrates[i]->flags &= ~DRAW_COLLISION_MASK;
+			}
+			else
+			{
+				keptPos[keptCount][0] = fpCratePos[i][0];
+				keptPos[keptCount][1] = fpCratePos[i][1];
+				keptPos[keptCount][2] = fpCratePos[i][2];
+				keptCount++;
+			}
+		}
+	}
+#endif
 }
 
 
