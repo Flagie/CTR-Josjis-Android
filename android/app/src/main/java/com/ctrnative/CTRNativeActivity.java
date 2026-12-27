@@ -2,6 +2,7 @@ package com.ctrnative;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
@@ -162,6 +163,12 @@ public class CTRNativeActivity extends SDLActivity {
     }
 
     private static native int nativeInRace();
+
+    /** SDL would unlock rotation for a resizable window; stay in landscape. */
+    @Override
+    public void setOrientationBis(int w, int h, boolean resizable, String hint) {
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    }
 
     /** Applies the gamepad mapping before SDL sees the key. */
     @Override
