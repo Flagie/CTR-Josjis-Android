@@ -60,6 +60,15 @@ jobs:
       - name: Renombrar APK
         run: cp android/app/build/outputs/apk/release/app-release.apk CTR-Fusion-android.apk
 
+      # Gradle may sign with a throwaway key it generates itself, so sign again
+      # with ours to keep the same signature on every build.
+      - name: Tanda tangani dengan kunci sendiri
+        run: |
+          alat="$ANDROID_HOME/build-tools/34.0.0"
+          "$alat/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android CTR-Fusion-android.apk
+          "$alat/apksigner" verify --print-certs CTR-Fusion-android.apk
+
       - name: Publicar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
