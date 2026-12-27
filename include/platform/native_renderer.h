@@ -49,7 +49,7 @@ void NativeRenderer_SetPSXDrawMaskSet(int maskSet);
 int NativeRenderer_UsesFramebufferFetch(void);
 void Pgxp_ClearCache(void);
 void Pgxp_AdvanceEpoch(void);
-void Pgxp_PushVertex(int sx, int sy, float w, int szLow);
+void Pgxp_PushVertex(int sx, int sy, float w, float dx, float dy, int szLow);
 void NativeRenderer_UpdateVertexBuffer(const GrVertex *vertices, int count, const float *pgxpVertices);
 void NativeRenderer_DrawTriangles(int startVertex, int triangles);
 void NativeRenderer_PushDebugLabel(const char *label);
