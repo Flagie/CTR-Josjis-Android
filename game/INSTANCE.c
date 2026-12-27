@@ -321,9 +321,9 @@ void INSTANCE_LevInitAll(struct InstDef *levInstDef, int numInst)
 			else if (inst->model->id == PU_RANDOM_CRATE)
 			{
 				int nearby = 0;
-				const int cx = levInstDef->pos[0];
-				const int cy = levInstDef->pos[1];
-				const int cz = levInstDef->pos[2];
+				const int cx = levInstDef->pos.x;
+				const int cy = levInstDef->pos.y;
+				const int cz = levInstDef->pos.z;
 				for (int k = 0; k < fpKeptCount; k++)
 				{
 					const int dx = cx - fpKeptPos[k][0];
