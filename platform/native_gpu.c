@@ -157,7 +157,6 @@ typedef struct
 	u32 seq;      // monotonic push sequence
 	u16 szLow;    // raw SZ register value (depth key for binding)
 	float w; // view-space depth (SZ units)
-	float dx, dy; // sub-pixel remainder lost by the integer SX/SY
 } PgxpCachedVertex;
 
 #define PGXP_CACHE_SIZE (65536)
@@ -187,7 +186,6 @@ typedef struct
 	s16 sx, sy;       // low-precision values as stored (validated at draw)
 	u16 valid;
 	float w; // view-space depth (SZ units)
-	float dx, dy;
 } PgxpShadowEntry;
 
 // Table A: a posScreen field address -> the transform bound to it right after
@@ -200,7 +198,6 @@ typedef struct
 	u16 valid;
 	u16 gen; // epoch of the bind (the chain must consume it promptly)
 	float w; // view-space depth (SZ units)
-	float dx, dy;
 } PgxpTransformEntry;
 
 internal PgxpCachedVertex s_pgxpCache[PGXP_CACHE_SIZE];
@@ -215,7 +212,7 @@ internal u32 s_pgxpEpoch = 1;
 internal uintptr_t s_pgxpPackedSrc = 0;
 internal u32 s_pgxpPackedSrcValue = 0;
 
-// Per-vertex side channel uploaded next to the vertex buffer: the view depth.
+// Per-vertex side channel uploaded next to the vertex buffer.
 // w == 0 means "no high-precision source, stay affine"; dx/dy == 0 means
 // "leave the vertex on its PSX pixel".
 typedef struct
@@ -223,6 +220,18 @@ typedef struct
 	float w, dx, dy;
 } PgxpVertexData;
 internal PgxpVertexData s_pgxpVertexData[MAX_VERTEX_BUFFER_SIZE];
+
+// SMOOTH GEOMETRY offsets, keyed by the integer screen pixel and nothing else:
+// polygons that share a PSX position always move together, so no seam can open
+// between them, whichever way each one found its depth.
+#define PGXP_PIXEL_SIZE (65536)
+typedef struct
+{
+	s16 sx, sy;
+	u32 gen; // 0 = never written (epochs start at 1)
+	float dx, dy;
+} PgxpPixelEntry;
+internal PgxpPixelEntry s_pgxpPixel[PGXP_PIXEL_SIZE];
 
 // Coverage counters for the periodic log line (only advanced while PGXP is on).
 // vertices: bound by address / by coordinate fallback / proven non-transform / unbound.
@@ -351,8 +360,6 @@ void Pgxp_NoteTransformStore(void *field, u32 packed, int szLow)
 		e->sx = sx;
 		e->sy = sy;
 		e->w = best->w;
-		e->dx = best->dx;
-		e->dy = best->dy;
 		e->valid = 1;
 		e->gen = (u16)s_pgxpEpoch;
 	}
@@ -423,8 +430,6 @@ void Pgxp_NotePrimWrite(void *dstField, const void *srcField, u32 packed, int sz
 			e->sx = sx;
 			e->sy = sy;
 			e->w = s->w;
-			e->dx = s->dx;
-			e->dy = s->dy;
 			e->valid = 1;
 		}
 		return;
@@ -437,8 +442,6 @@ void Pgxp_NotePrimWrite(void *dstField, const void *srcField, u32 packed, int sz
 		e->sx = sx;
 		e->sy = sy;
 		e->w = best->w;
-		e->dx = best->dx;
-		e->dy = best->dy;
 		e->valid = 1;
 	}
 
@@ -479,7 +482,7 @@ void Pgxp_NoteSxyStore(const void *addrField, u32 packedSxy, int szLow)
 }
 
 // Returns 1 on a bound hit, -1 on a proven non-transform field, 0 when there is no binding.
-internal int Pgxp_LookupShadow(const void *v, PgxpVertexData *out)
+internal int Pgxp_LookupShadow(const void *v, float *w)
 {
 	const PgxpShadowEntry *e = &s_pgxpShadow[Pgxp_AddrHash(v) & (PGXP_SHADOW_SIZE - 1)];
 
@@ -501,14 +504,13 @@ internal int Pgxp_LookupShadow(const void *v, PgxpVertexData *out)
 		return 0;
 	}
 
-	out->w = e->w;
-	out->dx = e->dx;
-	out->dy = e->dy;
+	*w = e->w;
 	return 1;
 }
 
 void Pgxp_ClearCache(void)
 {
+	memset(s_pgxpPixel, 0, sizeof(s_pgxpPixel));
 	// Every table, so a toggle or a state load cannot let a pre-existing
 	// association satisfy a lookup.
 	memset(s_pgxpCache, 0, sizeof(s_pgxpCache));
@@ -534,6 +536,15 @@ void Pgxp_PushVertex(int sx, int sy, float w, float dx, float dy, int szLow)
 	{
 		return;
 	}
+
+	// All transforms of a frame run before it is drawn, so every polygon reads
+	// the same final value for a pixel.
+	PgxpPixelEntry *pixel = &s_pgxpPixel[Pgxp_CoordHash((s16)sx, (s16)sy) & (PGXP_PIXEL_SIZE - 1)];
+	pixel->sx = (s16)sx;
+	pixel->sy = (s16)sy;
+	pixel->gen = s_pgxpEpoch;
+	pixel->dx = dx;
+	pixel->dy = dy;
 
 	PgxpCachedVertex *set = &s_pgxpCache[(Pgxp_CoordHash((s16)sx, (s16)sy) & (PGXP_CACHE_SETS - 1)) * PGXP_CACHE_WAYS];
 
@@ -582,14 +593,12 @@ void Pgxp_PushVertex(int sx, int sy, float w, float dx, float dy, int szLow)
 	v->seq = ++s_pgxpPushSeq;
 	v->szLow = (u16)szLow;
 	v->w = w;
-	v->dx = dx;
-	v->dy = dy;
 }
 
 // Coordinate fallback: EXACT match only (a +-1px tolerance matched unrelated
 // geometry in the dense pool and smeared textures). Returns 1 on a hit (fills
 // *w), 0 on a miss, 3 on an ambiguous pixel and 4 on a stale entry.
-internal int Pgxp_LookupVertex(int x, int y, PgxpVertexData *out)
+internal int Pgxp_LookupVertex(int x, int y, float *w)
 {
 	const PgxpCachedVertex *set = &s_pgxpCache[(Pgxp_CoordHash((s16)x, (s16)y) & (PGXP_CACHE_SETS - 1)) * PGXP_CACHE_WAYS];
 	int refusal = 0;
@@ -621,9 +630,7 @@ internal int Pgxp_LookupVertex(int x, int y, PgxpVertexData *out)
 			continue;
 		}
 
-		out->w = v->w;
-		out->dx = v->dx;
-		out->dy = v->dy;
+		*w = v->w;
 		return 1;
 	}
 
@@ -660,13 +667,13 @@ internal void Pgxp_Mark2DPrim(int base, int count)
 // K contested, S stale (the last four are misses).
 internal char Pgxp_FillVertex(int index, VERTTYPE *p)
 {
-	PgxpVertexData data = {0.0f, 0.0f, 0.0f};
+	float w = 0.0f;
 	char status = 'A';
 
 	// Address-keyed provenance first: exact, no coordinate matching involved.
 	// A proven non-transform field (-1) stays affine and blocks the fallback.
 	s_pgxpShadowOverwritten = 0;
-	const int shadow = Pgxp_LookupShadow(p, &data);
+	const int shadow = Pgxp_LookupShadow(p, &w);
 
 	if (shadow == 1)
 	{
@@ -679,7 +686,7 @@ internal char Pgxp_FillVertex(int index, VERTTYPE *p)
 	}
 	else
 	{
-		const int coord = Pgxp_LookupVertex(p[0], p[1], &data);
+		const int coord = Pgxp_LookupVertex(p[0], p[1], &w);
 
 		if (coord == 1)
 		{
@@ -688,6 +695,7 @@ internal char Pgxp_FillVertex(int index, VERTTYPE *p)
 		}
 		else
 		{
+			w = 0.0f;
 			s_pgxpStats.vtxMiss++;
 			status = (coord == 3) ? 'K' : (coord == 4) ? 'S' : s_pgxpShadowOverwritten ? 'O' : 'N';
 
@@ -709,7 +717,7 @@ internal char Pgxp_FillVertex(int index, VERTTYPE *p)
 		}
 	}
 
-	s_pgxpVertexData[index] = data;
+	s_pgxpVertexData[index] = (PgxpVertexData){w, 0.0f, 0.0f};
 	return status;
 }
 
@@ -760,6 +768,19 @@ internal void Pgxp_FillPrimitive(int base, VERTTYPE **p, int count)
 	}
 
 	Pgxp_RequireConsistent(base, count);
+
+	for (int i = 0; i < count; i++)
+	{
+		const s16 sx = (s16)p[i][0];
+		const s16 sy = (s16)p[i][1];
+		const PgxpPixelEntry *pixel = &s_pgxpPixel[Pgxp_CoordHash(sx, sy) & (PGXP_PIXEL_SIZE - 1)];
+
+		if ((pixel->gen != 0) && (pixel->sx == sx) && (pixel->sy == sy) && ((s_pgxpEpoch - pixel->gen) <= PGXP_BIND_EPOCHS))
+		{
+			s_pgxpVertexData[base + i].dx = pixel->dx;
+			s_pgxpVertexData[base + i].dy = pixel->dy;
+		}
+	}
 
 	// A spread of affine-demoted GT3s per stats window (every PGXP_SAMPLE_STRIDE-th,
 	// not the first ones, which all come from the same object): where they live and
