@@ -443,10 +443,24 @@ internal void Ctrds_AdjustSetting(int delta)
 	}
 
 	case CTRDS_SET_ASPECT:
-		// Two choices only: the original 4:3, or whatever this display is.
-		g_ctrds.aspectMode = (g_ctrds.aspectMode == 0) ? 1 : 0;
+	{
+		// 4:3, 16:9, 20:9, 21:9, then whatever this display is.
+		local_persist const int modes[] = {0, 3, 4, 5, 1};
+		int i;
+		int found = 4;
+
+		for (i = 0; i < 5; i++)
+		{
+			if (modes[i] == g_ctrds.aspectMode)
+			{
+				found = i;
+			}
+		}
+
+		g_ctrds.aspectMode = modes[(found + ((delta < 0) ? 4 : 1)) % 5];
 		g_ctrds.widescreen = Ctrds_Widescreen();
 		break;
+	}
 
 	case CTRDS_SET_FXAA:
 		g_ctrds.fxaa = !g_ctrds.fxaa;
@@ -560,17 +574,17 @@ internal void Ctrds_FormatSetting(int row, char *line, size_t size)
 		}
 		break;
 	case CTRDS_SET_ASPECT:
-		if (g_ctrds.aspectMode == 0)
-		{
-			snprintf(line, size, "%s ASPECT  4:3", marker);
-		}
-		else
-		{
-			const int g = Ctrds_Gcd(Ctrds_AspectW(), Ctrds_AspectH());
+	{
+		const char *name = (g_ctrds.aspectMode == 0)   ? "4:3"
+		                   : (g_ctrds.aspectMode == 3) ? "16:9"
+		                   : (g_ctrds.aspectMode == 4) ? "20:9"
+		                   : (g_ctrds.aspectMode == 5) ? "21:9"
+		                   : (g_ctrds.aspectMode == 1) ? "AUTO"
+		                                               : "CUSTOM";
 
-			snprintf(line, size, "%s ASPECT  WIDE %d:%d", marker, Ctrds_AspectW() / g, Ctrds_AspectH() / g);
-		}
+		snprintf(line, size, "%s ASPECT  %s", marker, name);
 		break;
+	}
 	case CTRDS_SET_FXAA:
 		snprintf(line, size, "%s FXAA  %s", marker, g_ctrds.fxaa ? "ON" : "OFF");
 		break;
@@ -785,12 +799,6 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 			{
 				*value = '\0';
 				value += 2;
-
-				// The exact ratio is noise here.
-				if (row == CTRDS_SET_ASPECT && value[0] == 'W')
-				{
-					value[4] = '\0';
-				}
 
 				DecalFont_DrawLineOT(value, panelX + panelW - 16, y, FONT_SMALL, JUSTIFY_RIGHT | color, ot);
 			}
