@@ -235,7 +235,7 @@ public class CTRNativeActivity extends SDLActivity {
         exitDialog = new android.app.AlertDialog.Builder(this,
                 android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setMessage("Keluar dari game?")
-                .setPositiveButton("Ya", (d, which) -> exitGame())
+                .setPositiveButton("Ya", (d, which) -> finish())
                 .setNegativeButton("Tidak", null)
                 .show();
     }
@@ -644,7 +644,12 @@ public class CTRNativeActivity extends SDLActivity {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                activity.finish();
+                // EXIT GAME in the list sits one stray swipe away, so ask first.
+                if (activity instanceof CTRNativeActivity) {
+                    ((CTRNativeActivity) activity).confirmExit();
+                } else {
+                    activity.finish();
+                }
             }
         });
     }
