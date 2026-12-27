@@ -90,6 +90,129 @@ public class CTRTouchOverlay extends View {
     private int lastX = 0;
     private int lastY = 0;
 
+    private static final String PREFS = "touch_layout";
+    private boolean editMode = false;
+    private int dragId = -1;
+    private Btn dragBtn; // null while dragging the stick
+    private float dragDx, dragDy;
+
+    /** Full-screen layout editor: drag anything, then save or reset. */
+    public static void showEditor(Context context) {
+        final android.app.Dialog dialog = new android.app.Dialog(context,
+                android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        final CTRTouchOverlay view = new CTRTouchOverlay(context);
+        view.editMode = true;
+        view.raceMode = true; // show every button
+
+        final android.widget.LinearLayout bar = new android.widget.LinearLayout(context);
+        final String[] names = { "Simpan", "Reset", "Batal" };
+        for (final String name : names) {
+            final android.widget.Button button = new android.widget.Button(context);
+            button.setText(name);
+            button.setOnClickListener(v -> {
+                if (name.equals("Reset")) {
+                    view.resetLayout();
+                    return;
+                }
+                if (name.equals("Simpan")) {
+                    view.saveLayout();
+                }
+                dialog.dismiss();
+            });
+            bar.addView(button);
+        }
+
+        final android.widget.FrameLayout root = new android.widget.FrameLayout(context);
+        root.addView(view);
+        root.addView(bar, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.CENTER));
+        dialog.setContentView(root);
+        dialog.getWindow().getDecorView().setSystemUiVisibility(
+                SYSTEM_UI_FLAG_FULLSCREEN | SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        dialog.show();
+    }
+
+    private android.content.SharedPreferences prefs() {
+        return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** Positions are stored as fractions so they survive a size change. */
+    private void loadLayout(int w, int h) {
+        final android.content.SharedPreferences p = prefs();
+        stickCx = p.getFloat("stick_x", stickCx / w) * w;
+        stickCy = p.getFloat("stick_y", stickCy / h) * h;
+        knobX = stickCx;
+        knobY = stickCy;
+        for (Btn b : buttons) {
+            b.cx = p.getFloat(b.bit + "_x", b.cx / w) * w;
+            b.cy = p.getFloat(b.bit + "_y", b.cy / h) * h;
+        }
+    }
+
+    private void saveLayout() {
+        final float w = getWidth();
+        final float h = getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        final android.content.SharedPreferences.Editor e = prefs().edit();
+        e.putFloat("stick_x", stickCx / w).putFloat("stick_y", stickCy / h);
+        for (Btn b : buttons) {
+            e.putFloat(b.bit + "_x", b.cx / w).putFloat(b.bit + "_y", b.cy / h);
+        }
+        e.apply();
+    }
+
+    private void resetLayout() {
+        prefs().edit().clear().apply();
+        layoutControls(getWidth(), getHeight());
+        invalidate();
+    }
+
+    private void drag(MotionEvent event) {
+        final int action = event.getActionMasked();
+        final int index = event.getActionIndex();
+
+        if (action == MotionEvent.ACTION_DOWN) {
+            final float x = event.getX(index);
+            final float y = event.getY(index);
+            dragBtn = null;
+            for (Btn b : buttons) {
+                if (b.contains(x, y)) {
+                    dragBtn = b;
+                    break;
+                }
+            }
+            final boolean onStick = Math.hypot(x - stickCx, y - stickCy) <= stickR;
+            if (dragBtn == null && !onStick) {
+                return;
+            }
+            dragId = event.getPointerId(index);
+            dragDx = (dragBtn != null ? dragBtn.cx : stickCx) - x;
+            dragDy = (dragBtn != null ? dragBtn.cy : stickCy) - y;
+        } else if (action == MotionEvent.ACTION_MOVE && dragId >= 0) {
+            final int i = event.findPointerIndex(dragId);
+            if (i < 0) {
+                return;
+            }
+            final float x = Math.max(0, Math.min(getWidth(), event.getX(i) + dragDx));
+            final float y = Math.max(0, Math.min(getHeight(), event.getY(i) + dragDy));
+            if (dragBtn != null) {
+                dragBtn.cx = x;
+                dragBtn.cy = y;
+            } else {
+                stickCx = knobX = x;
+                stickCy = knobY = y;
+            }
+            invalidate();
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            dragId = -1;
+        }
+    }
+
     public CTRTouchOverlay(Context context) {
         super(context);
         setFocusable(false);
@@ -145,6 +268,8 @@ public class CTRTouchOverlay extends View {
         // Start/Select centred along the top, out of the way.
         place(BTN_START,  w * 0.5f + r * 1.6f, margin + r * 0.8f, r * 0.72f);
         place(BTN_SELECT, w * 0.5f - r * 1.6f, margin + r * 0.8f, r * 0.72f);
+
+        loadLayout(w, h);
     }
 
     private boolean raceMode = false;
@@ -270,6 +395,11 @@ public class CTRTouchOverlay extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (editMode) {
+            drag(event);
+            return true;
+        }
+
         final int action = event.getActionMasked();
 
         switch (action) {
@@ -335,7 +465,8 @@ public class CTRTouchOverlay extends View {
 
         // Anything in the lower-left quadrant that missed a button grabs the
         // stick, so the thumb does not have to find the well exactly.
-        if (stickPointerId < 0 && x < getWidth() * 0.5f && y > getHeight() * 0.35f) {
+        if (stickPointerId < 0 && (Math.hypot(x - stickCx, y - stickCy) <= stickR * 1.2f
+                || (x < getWidth() * 0.5f && y > getHeight() * 0.35f))) {
             stickPointerId = pointerId;
             moveStick(x, y);
         }

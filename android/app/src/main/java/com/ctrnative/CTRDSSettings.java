@@ -99,8 +99,8 @@ final class CTRDSSettings {
         // 0 is the original 4:3; 1 follows whatever the display actually is,
         // which on a phone is rarely a preset worth naming.
         new Option("aspect_mode", "Aspect",
-                new int[] { 0, 1 },
-                new String[] { "4:3", "Widescreen" }, 1),
+                new int[] { 0, 3, 4, 5, 1 },
+                new String[] { "4:3", "16:9", "20:9", "21:9", "Auto" }, 1),
 
         new Option("fxaa", "FXAA", new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
         // Default 0, matching g_ctrds.crt in game/ctrds/ctrds.c.

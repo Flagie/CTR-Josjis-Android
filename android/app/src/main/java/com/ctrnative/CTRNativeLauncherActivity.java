@@ -300,6 +300,12 @@ public final class CTRNativeLauncherActivity extends Activity {
         mapButton.setOnClickListener(view -> CTRGamepadMapping.show(this));
         page.addView(mapButton, stacked(8));
 
+        Button layoutButton = new Button(this);
+        skin(layoutButton, false);
+        layoutButton.setText("Atur posisi tombol sentuh");
+        layoutButton.setOnClickListener(view -> CTRTouchOverlay.showEditor(this));
+        page.addView(layoutButton, stacked(8));
+
         Button replaceButton = new Button(this);
         skin(replaceButton, false);
         replaceButton.setText(R.string.setup_replace_disc);
