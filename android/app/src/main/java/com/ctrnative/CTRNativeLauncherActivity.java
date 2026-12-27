@@ -51,6 +51,10 @@ public final class CTRNativeLauncherActivity extends Activity {
     private TextView discText;
     private Button playButton;
     private boolean importInProgress;
+    private View discSection;
+    private View homePage;
+    private View settingsPage;
+    private ScrollView scroller;
 
     private CTRDSSettings settings;
     private final List<Button> optionButtons = new ArrayList<>();
@@ -211,47 +215,120 @@ public final class CTRNativeLauncherActivity extends Activity {
     }
 
     private void buildLauncherView() {
-        ScrollView scroller = new ScrollView(this);
+        scroller = new ScrollView(this);
         scroller.setBackgroundColor(COLOR_BACKGROUND);
         scroller.setFillViewport(true);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24), dp(28), dp(24), dp(28));
+        // Draw under the camera cutout too, so no black bar is left at the side.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode =
+                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
 
-        TextView title = makeText("CTR Fusion", 32.0f, Color.WHITE);
-        title.setGravity(Gravity.START);
-        root.addView(title, stacked(2));
+        LinearLayout pages = new LinearLayout(this);
+        pages.setOrientation(LinearLayout.VERTICAL);
+        pages.setGravity(Gravity.CENTER);
+        pages.setPadding(dp(48), dp(20), dp(48), dp(20));
 
-        TextView subtitle = makeText(getString(R.string.launcher_subtitle), 14.0f, COLOR_MUTED);
-        subtitle.setGravity(Gravity.START);
-        root.addView(subtitle, stacked(22));
+        homePage = buildHomePage();
+        settingsPage = buildSettingsPage();
+        settingsPage.setVisibility(View.GONE);
+        pages.addView(homePage, stacked(0));
+        pages.addView(settingsPage, stacked(0));
 
-        root.addView(makeSectionLabel(getString(R.string.launcher_disc_section)), stacked(8));
-        root.addView(buildDiscPanel(), stacked(22));
-
-        root.addView(makeSectionLabel(getString(R.string.launcher_settings_section)), stacked(8));
-        root.addView(buildSettingsPanel(), stacked(24));
-
-        playButton = new Button(this);
-        skin(playButton, true);
-        playButton.setText(R.string.launcher_play);
-        playButton.setTextSize(18.0f);
-        playButton.setOnClickListener(view -> startGame());
-        root.addView(playButton, stacked(0));
-
-        final Button mapButton = new Button(this);
-        skin(mapButton, false);
-        mapButton.setText("Mapping gamepad");
-        mapButton.setOnClickListener(view -> CTRGamepadMapping.show(this));
-        root.addView(mapButton, stacked(0));
-
-        scroller.addView(root, new ViewGroup.LayoutParams(
+        scroller.addView(pages, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(scroller);
 
         refreshDiscStatus();
+    }
+
+    /** Title, the disc picker while no disc is loaded, PLAY and the settings button. */
+    private LinearLayout buildHomePage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        page.addView(makeText("CTR Fusion", 32.0f, Color.WHITE), stacked(2));
+        page.addView(makeText(getString(R.string.launcher_subtitle), 14.0f, COLOR_MUTED), stacked(22));
+
+        LinearLayout disc = new LinearLayout(this);
+        disc.setOrientation(LinearLayout.VERTICAL);
+        disc.addView(makeSectionLabel(getString(R.string.launcher_disc_section)), stacked(8));
+        disc.addView(buildDiscPanel(), stacked(18));
+        discSection = disc;
+        page.addView(disc, stacked(0));
+
+        playButton = new Button(this);
+        skin(playButton, true);
+        playButton.setText(R.string.launcher_play);
+        playButton.setTextSize(20.0f);
+        playButton.setOnClickListener(view -> startGame());
+        page.addView(playButton, menuButton());
+
+        Button settingsButton = new Button(this);
+        skin(settingsButton, false);
+        settingsButton.setText("Pengaturan");
+        settingsButton.setOnClickListener(view -> showSettings(true));
+        page.addView(settingsButton, menuButton());
+
+        return page;
+    }
+
+    private LinearLayout buildSettingsPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+
+        Button back = new Button(this);
+        skin(back, false);
+        back.setText("\u2190 Kembali");
+        back.setOnClickListener(view -> showSettings(false));
+        LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        backParams.bottomMargin = dp(16);
+        page.addView(back, backParams);
+
+        page.addView(makeSectionLabel("PENGATURAN"), stacked(8));
+        page.addView(buildSettingsPanel(), stacked(18));
+
+        Button mapButton = new Button(this);
+        skin(mapButton, false);
+        mapButton.setText("Mapping gamepad");
+        mapButton.setOnClickListener(view -> CTRGamepadMapping.show(this));
+        page.addView(mapButton, stacked(8));
+
+        Button replaceButton = new Button(this);
+        skin(replaceButton, false);
+        replaceButton.setText(R.string.setup_replace_disc);
+        replaceButton.setOnClickListener(view -> selectDiscImage());
+        page.addView(replaceButton, stacked(0));
+
+        return page;
+    }
+
+    private LinearLayout.LayoutParams menuButton() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                dp(320), LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(10);
+        return params;
+    }
+
+    private void showSettings(boolean show) {
+        homePage.setVisibility(show ? View.GONE : View.VISIBLE);
+        settingsPage.setVisibility(show ? View.VISIBLE : View.GONE);
+        scroller.scrollTo(0, 0);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if ((settingsPage != null) && (settingsPage.getVisibility() == View.VISIBLE)) {
+            showSettings(false);
+            return;
+        }
+        super.onBackPressed();
     }
 
     private LinearLayout buildDiscPanel() {
@@ -365,6 +442,9 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         playButton.setEnabled(valid);
         playButton.setAlpha(valid ? 1.0f : 0.4f);
+
+        // Once a disc is in, the picker is out of the way (it moves to settings).
+        discSection.setVisibility((valid && !importInProgress) ? View.GONE : View.VISIBLE);
     }
 
     private void startGame() {
@@ -413,6 +493,9 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     private void importDiscImage(Uri uri) {
         importInProgress = true;
+        // Progress is shown on the home page, also when replacing from settings.
+        showSettings(false);
+        discSection.setVisibility(View.VISIBLE);
         importButton.setEnabled(false);
         playButton.setEnabled(false);
 
@@ -536,6 +619,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         // After refreshDiscStatus, so the reason the import failed is what stays
         // on screen rather than the generic instructions.
+        discSection.setVisibility(View.VISIBLE);
         importButton.setText(R.string.setup_select_another_disc);
         statusText.setText(error);
         statusText.setTextColor(COLOR_WARN);
