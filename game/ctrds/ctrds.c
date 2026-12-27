@@ -71,7 +71,7 @@ struct CtrdsLayout g_ctrds = {
     .mapIconScale = CTRDS_FP_ONE,
 
     .widescreen = 1,
-    .aspectMode = 1,
+    .aspectMode = 4,
     .aspectW = 16,
     .aspectH = 9,
     .vsyncsPerFlip = 1,
@@ -846,7 +846,7 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 // promise the game state can't yet keep.
 int Ctrds_MenuAvailableHere(void)
 {
-	return Ctrds_OnMainMenu();
+	return Ctrds_OnMainMenu() || Ctrds_InRace() || ((sdata->gGT->gameMode1 & ADVENTURE_ARENA) != 0);
 }
 
 // PAUSE_2 is one of the four PAUSE_ALL bits retail leaves "unused, debug" --
@@ -867,7 +867,7 @@ internal void Ctrds_SetMenuOpen(int open)
 	// close -- the race having ended while the list was still open -- drop
 	// the pause too, instead of leaving it stuck set with nothing left to
 	// clear it.
-	if (open && Ctrds_InRace())
+	if (open && !Ctrds_OnMainMenu())
 	{
 		sdata->gGT->gameMode1 |= CTRDS_PAUSE_BIT;
 	}
