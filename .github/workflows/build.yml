@@ -13,8 +13,18 @@ jobs:
   build-android:
     name: Android APK
     runs-on: ubuntu-24.04
+    outputs:
+      nomor: ${{ steps.nomor.outputs.nomor }}
 
     steps:
+      # +100 keeps the new numbers above every v1.x release already published.
+      - name: Nomor build
+        id: nomor
+        run: |
+          n=$((GITHUB_RUN_NUMBER + 100))
+          echo "NOMOR_BUILD=$n" >> "$GITHUB_ENV"
+          echo "nomor=$n" >> "$GITHUB_OUTPUT"
+
       - name: Checkout do código
         uses: actions/checkout@v4
         with:
@@ -58,7 +68,7 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace assembleRelease
 
       - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk CTR-Fusion-android.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk "CTR-Fusion-v1.${{ env.NOMOR_BUILD }}.apk"
 
       # Gradle may sign with a throwaway key it generates itself, so sign again
       # with ours to keep the same signature on every build.
@@ -66,14 +76,14 @@ jobs:
         run: |
           alat="$ANDROID_HOME/build-tools/34.0.0"
           "$alat/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
-            --ks-pass pass:android --key-pass pass:android CTR-Fusion-android.apk
-          "$alat/apksigner" verify --print-certs CTR-Fusion-android.apk
+            --ks-pass pass:android --key-pass pass:android "CTR-Fusion-v1.${{ env.NOMOR_BUILD }}.apk"
+          "$alat/apksigner" verify --print-certs "CTR-Fusion-v1.${{ env.NOMOR_BUILD }}.apk"
 
       - name: Publicar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: CTR-Fusion-android.apk
-          path: CTR-Fusion-android.apk
+          name: CTR-Fusion-v1.${{ env.NOMOR_BUILD }}
+          path: CTR-Fusion-v1.${{ env.NOMOR_BUILD }}.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -83,39 +93,17 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout do código (para leer as tags existentes)
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - name: Descargar todos los binarios
         uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Calcular versión (v1.0, v1.1, ...)
-        id: version
-        run: |
-          # 'v*' also matches older non-semver tags (e.g. v2026.09.09-8e0f1bd
-          # from before this scheme), so filter to exactly vMAJOR.MINOR before
-          # picking the highest one -- sort -V is version-aware (v1.9 < v1.10).
-          last=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          if [ -z "$last" ]; then
-            next="1.0"
-          else
-            major=$(echo "${last#v}" | cut -d. -f1)
-            minor=$(echo "${last#v}" | cut -d. -f2)
-            # 10# forces base-10 so a minor like 09 isn't read as invalid octal.
-            next="${major}.$((10#$minor + 1))"
-          fi
-          echo "version=$next" >> "$GITHUB_OUTPUT"
-
       - name: Crear GitHub Release combinada (Android + PC)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: CTR Fusion v${{ steps.version.outputs.version }}
+          tag_name: v1.${{ needs.build-android.outputs.nomor }}
+          name: CTR Fusion v1.${{ needs.build-android.outputs.nomor }}
           body: |
             Build Android otomatis.
 
