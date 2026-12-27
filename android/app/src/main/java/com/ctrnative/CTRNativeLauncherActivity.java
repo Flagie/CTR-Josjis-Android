@@ -322,7 +322,6 @@ public final class CTRNativeLauncherActivity extends Activity {
         disc.addView(makeSectionLabel(getString(R.string.launcher_disc_section)), stacked(8));
         disc.addView(buildDiscPanel(), stacked(18));
         discSection = disc;
-        page.addView(disc, stacked(0));
 
         playButton = new Button(this);
         slant(playButton, true);
@@ -350,7 +349,65 @@ public final class CTRNativeLauncherActivity extends Activity {
         credits.setGravity(Gravity.START);
         page.addView(credits, stacked(0));
 
-        return page;
+        // Left: title and menu. Right: disc, disc status and version.
+        LinearLayout columns = new LinearLayout(this);
+        columns.setOrientation(LinearLayout.HORIZONTAL);
+        columns.addView(page, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1.2f));
+
+        LinearLayout side = new LinearLayout(this);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setGravity(Gravity.CENTER_VERTICAL);
+        side.setPadding(0, dp(16), dp(48), dp(16));
+        side.addView(disc, stacked(0));
+
+        LinearLayout info = makePanel();
+        discLine = makeText("", 14.0f, Color.WHITE);
+        discLine.setGravity(Gravity.START);
+        info.addView(discLine, stacked(0));
+        side.addView(info, stacked(10));
+        discInfo = info;
+
+        homeLogButton = new Button(this);
+        slant(homeLogButton, false);
+        homeLogButton.setText(t("Save debug log", "Simpan log debug"));
+        homeLogButton.setOnClickListener(view -> exportDebugLog());
+        side.addView(homeLogButton, stacked(10));
+
+        TextView version = makeText(versionLabel(), 12.0f, COLOR_MUTED);
+        version.setGravity(Gravity.END);
+        side.addView(version, stacked(0));
+
+        columns.addView(side, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+        return columns;
+    }
+
+    private TextView discLine;
+    private LinearLayout discInfo;
+    private Button homeLogButton;
+
+    /** The home log button only exists while debug mode is switched on. */
+    private void updateHomeLogButton() {
+        if (homeLogButton == null) {
+            return;
+        }
+        boolean on = false;
+        for (CTRDSSettings.Option option : CTRDSSettings.OPTIONS) {
+            if (option.key.equals("debug_mode")) {
+                on = option.names[1].equals(settings.nameOf(option));
+            }
+        }
+        homeLogButton.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    private String versionLabel() {
+        try {
+            return t("Version ", "Versi ")
+                    + getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "";
+        }
     }
 
     private String hapticName(int level) {
@@ -593,6 +650,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     /** The test switches and the log button only show while debug mode is on. */
     private void updateDebugRows() {
+        updateHomeLogButton();
         if (debugLogRow == null) {
             return;
         }
@@ -749,6 +807,12 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         playButton.setEnabled(valid);
         playButton.setAlpha(valid ? 1.0f : 0.4f);
+
+        updateHomeLogButton();
+        if (discLine != null) {
+            discLine.setText(valid ? "\u2713 " + discText.getText() : "");
+            discInfo.setVisibility(valid ? View.VISIBLE : View.GONE);
+        }
 
         // Once a disc is in, the picker is out of the way (it moves to settings).
         discSection.setVisibility((valid && !importInProgress) ? View.GONE : View.VISIBLE);
