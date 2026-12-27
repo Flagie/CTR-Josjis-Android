@@ -38,6 +38,7 @@
              activity resizable and hand it a portrait drawable anyway. -->
         <activity
             android:name=".CTRNativeActivity"
+            android:process=":game"
             android:screenOrientation="sensorLandscape"
             android:resizeableActivity="false"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout"
