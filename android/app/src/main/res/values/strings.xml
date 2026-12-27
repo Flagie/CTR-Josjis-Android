@@ -11,7 +11,7 @@
     <string name="setup_starting_game">Starting Crash Team Racing&#8230;</string>
     <string name="setup_select_another_disc">Select another disc image</string>
 
-    <string name="launcher_subtitle">Mod oleh Flagie</string>
+    <string name="launcher_subtitle">Mod by Flagie</string>
     <string name="launcher_disc_section">DISC</string>
     <string name="launcher_settings_section">SETTINGS</string>
     <string name="launcher_disc_ready">Disc image loaded (%1$d MB)</string>
