@@ -48,10 +48,11 @@ static struct MenuRow s_rowsMainMenuOptions[] = {
     {0x4C, 0, 1, 0, 0},
     {0x4D, 0, 2, 1, 1},
     {0x4E, 1, 3, 2, 2},
-    {0x4F, 2, 4, 3, 3},
-    {0x50, 3, 5, 4, 4},
-    {0x51, 4, 6, 5, 5},
-    {LNG_OPTIONS, 5, 6, 6, 6},
+    {0x2FE, 2, 4, 3, 3},
+    {0x4F, 3, 5, 4, 4},
+    {0x50, 4, 6, 5, 5},
+    {0x51, 5, 7, 6, 6},
+    {LNG_OPTIONS, 6, 7, 7, 7},
     {RECTMENU_STRING_NONE},
 };
 
@@ -59,11 +60,12 @@ static struct MenuRow s_rowsMainMenuScrapbookOptions[] = {
     {0x4C, 0, 1, 0, 0},
     {0x4D, 0, 2, 1, 1},
     {0x4E, 1, 3, 2, 2},
-    {0x4F, 2, 4, 3, 3},
-    {0x50, 3, 5, 4, 4},
-    {0x51, 4, 6, 5, 5},
-    {0x234, 5, 7, 6, 6},
-    {LNG_OPTIONS, 6, 7, 7, 7},
+    {0x2FE, 2, 4, 3, 3},
+    {0x4F, 3, 5, 4, 4},
+    {0x50, 4, 6, 5, 5},
+    {0x51, 5, 7, 6, 6},
+    {0x234, 6, 8, 7, 7},
+    {LNG_OPTIONS, 7, 8, 8, 8},
     {RECTMENU_STRING_NONE},
 };
 
