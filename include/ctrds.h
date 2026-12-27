@@ -349,6 +349,12 @@ static inline int Ctrds_AspectW(void)
 		return 4;
 	}
 
+	// Presets: 3 = 16:9, 4 = 20:9, 5 = 21:9.
+	if ((g_ctrds.aspectMode >= 3) && (g_ctrds.aspectMode <= 5))
+	{
+		return (g_ctrds.aspectMode == 3) ? 16 : (g_ctrds.aspectMode == 4) ? 20 : 21;
+	}
+
 	if (g_ctrds.aspectMode == 1)
 	{
 		return (Ctrds_DisplayLongSide() > 0) ? Ctrds_DisplayLongSide() : 16;
@@ -364,6 +370,12 @@ static inline int Ctrds_AspectH(void)
 		return 3;
 	}
 
+	// Presets: 3 = 16:9, 4 = 20:9, 5 = 21:9.
+	if ((g_ctrds.aspectMode >= 3) && (g_ctrds.aspectMode <= 5))
+	{
+		return 9;
+	}
+
 	if (g_ctrds.aspectMode == 1)
 	{
 		return (Ctrds_DisplayShortSide() > 0) ? Ctrds_DisplayShortSide() : 9;
@@ -374,12 +386,14 @@ static inline int Ctrds_AspectH(void)
 
 static inline int Ctrds_WideNum(void)
 {
-	return 4 * ((g_ctrds.aspectH > 0) ? g_ctrds.aspectH : 9);
+	// Follows the selected aspect. Scaled to a 1080 base so that a ratio taken
+	// from the window size cannot overflow the matrix multiply.
+	return 4 * 1080;
 }
 
 static inline int Ctrds_WideDen(void)
 {
-	return 3 * ((g_ctrds.aspectW > 0) ? g_ctrds.aspectW : 16);
+	return 3 * ((Ctrds_AspectW() * 1080) / Ctrds_AspectH());
 }
 
 // True while a race is actually running. Menus, the adventure hub and the
@@ -558,7 +572,7 @@ static inline int Ctrds_Widescreen(void)
 {
 	// Anything other than 4:3 counts as widescreen for the paths that only need
 	// to know whether the field of view was changed at all.
-	return (g_ctrds.aspectW * 3) != (g_ctrds.aspectH * 4);
+	return (Ctrds_AspectW() * 3) != (Ctrds_AspectH() * 4);
 }
 
 static inline int Ctrds_SecondScreen(void)
