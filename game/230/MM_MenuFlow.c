@@ -78,7 +78,7 @@ void MM_MenuProc_Main(struct RectMenu *mainMenu)
 		mainMenu->rows = &D230.rowsMainMenuWithScrapbook[0];
 	}
 
-	if (Ctrds_Enabled())
+	if (!Ctrds_SecondScreen())
 	{
 		mainMenu->rows = CHECK_ADV_BIT(sdata->gameProgress.unlocks, GAME_UNLOCK_BIT_SCRAPBOOK) ? s_rowsMainMenuScrapbookOptions : s_rowsMainMenuOptions;
 	}
