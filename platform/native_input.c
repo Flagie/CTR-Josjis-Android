@@ -378,9 +378,100 @@ internal u8 NativeInput_AxisToByte(s32 axis)
 	return (u8)value;
 }
 
+// The game's own analog steering ignores the first 48 of 127 steps and then
+// rises very gently, which feels slow on a modern stick. This picks the byte
+// that makes the in-game steering follow the stick evenly: nothing below 10%
+// travel (stick drift), full lock from 90%.
+internal u8 NativeInput_SteeringToByte(s32 axis)
+{
+	const s32 dead = 3277;  // 10% of 32767
+	const s32 full = 29490; // 90% of 32767
+	s32 magnitude = abs(axis);
+	s32 steer;    // wanted steering, 0..1000
+	s32 distance; // from the pad's centre byte, as the game reads it
+
+	if (magnitude <= dead)
+	{
+		return 0x80;
+	}
+	if (magnitude > full)
+	{
+		magnitude = full;
+	}
+
+	steer = ((magnitude - dead) * 1000) / (full - dead);
+	// Inverse of VehPhysJoystick_GetStrength's two segments.
+	distance = (steer <= 200) ? (48 + ((steer * 47) / 200)) : (95 + (((steer - 200) * 32) / 800));
+
+	return (u8)(0x80 + ((axis < 0) ? -distance : distance));
+}
+
 internal s32 NativeInput_AxisIsActive(s32 axis)
 {
 	return abs(axis) > NATIVE_INPUT_AXIS_DEADZONE;
+}
+
+// Applies the launcher's button mapping (padmap.cfg: "from to" lines of Android
+// key codes) to the finished PSX buttons, so it works with every SDL driver.
+internal u16 NativeInput_RemapButtons(u16 buttons)
+{
+	// A, B, X, Y, L1, R1, L2, R2, START, SELECT
+	local_persist const int keys[10] = {96, 97, 99, 100, 102, 103, 104, 105, 108, 109};
+	local_persist const u16 bits[10] = {0x4000, 0x2000, 0x8000, 0x1000, 0x400, 0x800, 0x100, 0x200, 0x8, 0x1};
+	local_persist u16 target[10];
+	local_persist int loaded = 0;
+	u16 out = buttons;
+	int i;
+	int j;
+
+	if (!loaded)
+	{
+		const char *dir = NativeAssets_GetAssetDir();
+		char path[1024];
+		FILE *f;
+		int from;
+		int to;
+
+		loaded = 1;
+		memcpy(target, bits, sizeof(target));
+		if ((dir != NULL) && (dir[0] != '\0'))
+		{
+			snprintf(path, sizeof(path), "%s/padmap.cfg", dir);
+			f = fopen(path, "r");
+			if (f != NULL)
+			{
+				while (fscanf(f, "%d %d", &from, &to) == 2)
+				{
+					for (i = 0; i < 10; i++)
+					{
+						for (j = 0; j < 10; j++)
+						{
+							if ((keys[i] == from) && (keys[j] == to))
+							{
+								target[i] = bits[j];
+							}
+						}
+					}
+				}
+				fclose(f);
+			}
+		}
+	}
+
+	// Buttons are active low: release all ten, then press each one's target.
+	for (i = 0; i < 10; i++)
+	{
+		out |= bits[i];
+	}
+	for (i = 0; i < 10; i++)
+	{
+		if ((buttons & bits[i]) == 0)
+		{
+			out &= (u16)~target[i];
+		}
+	}
+
+	return out;
 }
 
 internal void NativeInput_ApplyController(s32 slot)
@@ -469,6 +560,8 @@ internal void NativeInput_ApplyController(s32 slot)
 		buttons &= ~0x8;
 	}
 
+	buttons = NativeInput_RemapButtons(buttons);
+
 	rightX = NativeInput_ControllerButtonState(controller, mapping->gc_axis_right_x);
 	rightY = NativeInput_ControllerButtonState(controller, mapping->gc_axis_right_y);
 	leftX = NativeInput_ControllerButtonState(controller, mapping->gc_axis_left_x);
@@ -497,7 +590,7 @@ internal void NativeInput_ApplyController(s32 slot)
 	NativeInput_SetSnapshotButtons(snapshot, buttons);
 	snapshot->analog[0] = NativeInput_AxisToByte(rightX);
 	snapshot->analog[1] = NativeInput_AxisToByte(rightY);
-	snapshot->analog[2] = NativeInput_AxisToByte(leftX);
+	snapshot->analog[2] = NativeInput_SteeringToByte(leftX);
 	snapshot->analog[3] = NativeInput_AxisToByte(leftY);
 }
 

@@ -712,7 +712,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     private void addControlRows(LinearLayout rows) {
         addActionRow(rows, t("Gamepad mapping", "Mapping gamepad"), t("Set", "Atur"))
-                .setOnClickListener(view -> CTRGamepadMapping.show(this));
+                .setOnClickListener(view -> CTRGamepadMapping.show(this, new File(getAssetDirectory(), "padmap.cfg")));
 
         Button haptic = addActionRow(rows, t("Button vibration", "Getar tombol"), hapticLabel());
         haptic.setOnClickListener(view -> {

@@ -223,7 +223,7 @@ public class CTRNativeActivity extends SDLActivity {
             }
             return true;
         }
-        return super.dispatchKeyEvent(CTRGamepadMapping.remap(this, event));
+        return super.dispatchKeyEvent(event);
     }
 
     private android.app.Dialog exitDialog;

@@ -2,15 +2,15 @@ package com.ctrnative;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.widget.Toast;
 
-/** Remaps gamepad buttons that Android reports as key events. */
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+
+/** Asks for each gamepad button and saves the mapping for the game. */
 final class CTRGamepadMapping {
-    private static final String PREFS = "CTRPadMap";
     private static final int[] TARGETS = {
         KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B,
         KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
@@ -22,50 +22,38 @@ final class CTRGamepadMapping {
         "A", "B", "X", "Y", "L1", "R1", "L2", "R2", "START", "SELECT"
     };
 
-    private static boolean fromPad(KeyEvent e) {
-        return (e.getSource() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
-                || KeyEvent.isGamepadButton(e.getKeyCode());
-    }
-
-    static KeyEvent remap(Context context, KeyEvent e) {
-        if (!fromPad(e)) {
-            return e;
+    /** Writes the mapping where the game reads it: "from to" key codes. */
+    private static void write(Activity activity, File file,
+                              java.util.Map<Integer, Integer> map) {
+        try (FileWriter out = new FileWriter(file)) {
+            for (java.util.Map.Entry<Integer, Integer> m : map.entrySet()) {
+                out.write(m.getKey() + " " + m.getValue() + "\n");
+            }
+            Toast.makeText(activity, CTRUi.t(activity, "Mapping saved", "Mapping disimpan"),
+                    Toast.LENGTH_SHORT).show();
+        } catch (IOException e) {
+            Toast.makeText(activity, CTRUi.t(activity, "Saving failed", "Gagal menyimpan"),
+                    Toast.LENGTH_SHORT).show();
         }
-        int code = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getInt("k" + e.getKeyCode(), e.getKeyCode());
-        if (code == e.getKeyCode()) {
-            return e;
-        }
-        return new KeyEvent(e.getDownTime(), e.getEventTime(), e.getAction(), code,
-                e.getRepeatCount(), e.getMetaState(), e.getDeviceId(), e.getScanCode(),
-                e.getFlags(), e.getSource());
     }
 
-    static void show(Activity activity) {
-        ask(activity, 0, new java.util.HashMap<Integer, Integer>());
+    static void show(Activity activity, File file) {
+        ask(activity, file, 0, new java.util.HashMap<Integer, Integer>());
     }
 
-    private static void ask(Activity activity, int step,
+    private static void ask(Activity activity, File file, int step,
                             java.util.HashMap<Integer, Integer> map) {
         if (step >= TARGETS.length) {
-            SharedPreferences.Editor ed =
-                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear();
-            for (java.util.Map.Entry<Integer, Integer> m : map.entrySet()) {
-                ed.putInt("k" + m.getKey(), m.getValue());
-            }
-            ed.apply();
-            Toast.makeText(activity, CTRUi.t(activity, "Mapping saved", "Mapping disimpan"), Toast.LENGTH_SHORT).show();
+            write(activity, file, map);
             return;
         }
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(CTRUi.t(activity, "Press the button for: ", "Tekan tombol untuk: ") + NAMES[step])
                 .setMessage(CTRUi.t(activity, "Press a button on the gamepad.", "Tekan tombol di gamepad."))
-                .setPositiveButton(CTRUi.t(activity, "Skip", "Lewati"), (d, w) -> ask(activity, step + 1, map))
+                .setPositiveButton(CTRUi.t(activity, "Skip", "Lewati"), (d, w) -> ask(activity, file, step + 1, map))
                 .setNegativeButton(CTRUi.t(activity, "Cancel", "Batal"), null)
-                .setNeutralButton("Reset", (d, w) -> activity
-                        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                        .edit().clear().apply())
+                .setNeutralButton("Reset", (d, w) -> file.delete())
                 .create();
         dialog.setOnKeyListener((d, keyCode, event) -> {
             if (!KeyEvent.isGamepadButton(keyCode)) {
@@ -74,7 +62,7 @@ final class CTRGamepadMapping {
             if (event.getAction() == KeyEvent.ACTION_UP && !map.containsKey(keyCode)) {
                 map.put(keyCode, TARGETS[step]);
                 d.dismiss();
-                ask(activity, step + 1, map);
+                ask(activity, file, step + 1, map);
             }
             return true;
         });
