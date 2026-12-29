@@ -1074,6 +1074,13 @@ public final class CTRNativeLauncherActivity extends Activity {
             tap.setText(josjisTapLabel());
         });
 
+        Button hop = addActionRow(rows, t("Hop until nos is ready (test)",
+                "Lompat sampai nos siap (uji coba)"), josjisHopLabel());
+        hop.setOnClickListener(view -> {
+            CTRTouchOverlay.setJosjisEarlyHop(this, !CTRTouchOverlay.josjisEarlyHop(this));
+            hop.setText(josjisHopLabel());
+        });
+
         Button pad = addActionRow(rows, t("With gamepad", "Saat gamepad terhubung"), padUiLabel());
         pad.setOnClickListener(view -> {
             CTRTouchOverlay.setMenuButtonWithPad(this,
@@ -1112,6 +1119,10 @@ public final class CTRNativeLauncherActivity extends Activity {
         CTRTouchOverlay.setShockLevel(this, 1); // light
         CTRTouchOverlay.setMenuButtonWithPad(this, false); // hide everything
         prefs.edit().putBoolean("house_defaults_1", true).apply();
+    }
+
+    private String josjisHopLabel() {
+        return CTRTouchOverlay.josjisEarlyHop(this) ? t("On", "Aktif") : t("Off", "Mati");
     }
 
     private String josjisTapLabel() {

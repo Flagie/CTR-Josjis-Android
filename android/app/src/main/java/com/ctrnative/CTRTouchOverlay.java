@@ -179,6 +179,19 @@ public class CTRTouchOverlay extends View {
                 .edit().putBoolean("josjis_drift_first", on).apply();
     }
 
+    // Experimental: an early nos tap hops instead of emptying the meter.
+    private long hopGapUntil = 0;  // R1 let go briefly so a held drift can hop again
+
+    static boolean josjisEarlyHop(Context context) {
+        return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .getBoolean("josjis_early_hop", false);
+    }
+
+    static void setJosjisEarlyHop(Context context, boolean on) {
+        context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .edit().putBoolean("josjis_early_hop", on).apply();
+    }
+
     private void layoutDriving(int w, int h) {
         skillLeft.set(w * 0.06f, h * 0.05f, w * 0.18f, h * 0.19f);
         skillRight.set(w * 0.86f, h * 0.19f, w * 0.97f, h * 0.35f);
@@ -349,6 +362,17 @@ public class CTRTouchOverlay extends View {
         }
         final long now = android.os.SystemClock.uptimeMillis();
         if (nosCharge() < 1f) {
+            if (josjisEarlyHop(getContext())) {
+                // Hop and keep filling the meter.
+                if (drifting) {
+                    hopGapUntil = now + 90;
+                } else {
+                    jumpUntil = now + 90;
+                }
+                postDelayed(this::push, 100);
+                debugEvent("lompat tunggu nos");
+                return;
+            }
             // Too soon: no nos, the tier is kept, the meter starts over.
             chargeFrom = now;
             invalidate();
@@ -1649,7 +1673,8 @@ public class CTRTouchOverlay extends View {
             } else {
                 mask &= ~BTN_CROSS;
             }
-            if (drifting && steerId >= 0) mask &= ~BTN_R1;
+            if (drifting && steerId >= 0
+                    && android.os.SystemClock.uptimeMillis() >= hopGapUntil) mask &= ~BTN_R1;
             if (skillLeftId >= 0 || skillRightId >= 0) mask &= ~BTN_CIRCLE;
             if (pauseId >= 0) mask &= ~BTN_START;
             if (android.os.SystemClock.uptimeMillis() < jumpUntil) mask &= ~BTN_R1;
