@@ -144,7 +144,7 @@ public class CTRTouchOverlay extends View {
         slidePct = 100;
     }
     // Both halves touched almost at once is a hop, not steering or a tap.
-    private static final long JUMP_GAP_MS = 80;
+    private static final long JUMP_GAP_MS = 100;
     private static final long JUMP_HOLD_MS = 120;
     private long steerDownAt = 0;
     private long jumpUntil = 0;
@@ -217,6 +217,7 @@ public class CTRTouchOverlay extends View {
                 resetSlide(x);
                 steerDownAt = android.os.SystemClock.uptimeMillis();
                 chargeFrom = steerDownAt;
+                postDelayed(this::push, JUMP_GAP_MS);
                 debugEvent("tahan " + (side < 0 ? "kiri" : "kanan"));
                 return;
             }
@@ -331,9 +332,14 @@ public class CTRTouchOverlay extends View {
         invalidate();
     }
 
-    /** Hop: pulse R1 while keeping the active steering finger alive. */
+    /** Hop: pulse R1 and consume both fingers so the kart jumps straight. */
     private void jump(int id, long now) {
+        if (steerId >= 0) {
+            spentIds.add(steerId);
+            steerId = -1;
+        }
         spentIds.add(id);
+        nitro = 0;
         drifting = false;
         jumpUntil = now + JUMP_HOLD_MS;
         // Send the release of R1 even if no finger moves afterwards.
@@ -1679,8 +1685,9 @@ public class CTRTouchOverlay extends View {
                     && android.os.SystemClock.uptimeMillis() >= hopGapUntil) mask &= ~BTN_R1;
             if (skillLeftId >= 0 || skillRightId >= 0) mask &= ~BTN_CIRCLE;
             if (pauseId >= 0) mask &= ~BTN_START;
-            if (android.os.SystemClock.uptimeMillis() < jumpUntil) mask &= ~BTN_R1;
-            if (steerId >= 0) {
+            final long now = android.os.SystemClock.uptimeMillis();
+            if (now < jumpUntil) mask &= ~BTN_R1;
+            if (steerId >= 0 && (now - steerDownAt >= JUMP_GAP_MS || drifting || nitro > 0)) {
                 mask &= ~(steerDir < 0 ? BTN_LEFT : BTN_RIGHT);
                 ax = steerDir * 32767;
             }
