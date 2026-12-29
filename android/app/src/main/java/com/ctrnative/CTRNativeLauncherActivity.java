@@ -487,9 +487,7 @@ public final class CTRNativeLauncherActivity extends Activity {
     private static final String[][] TAB_KEYS = {
         { "internal_scale", "target_fps", "aspect_mode", "show_fps", "increase_draw_distance",
                 "smooth_geometry" },
-        { "fxaa", "crt", "dither", "hd_art",
-                "debug_mode", "debug_magenta", "debug_no_feedback",
-                "debug_no_heat" },
+        { "fxaa", "crt", "dither", "hd_art" },
         { "touch_controls", "swap_face_buttons" },
         { "speed_stat_multiplier", "turn_stat_multiplier",
                 "jump_stat_multiplier", "gravity_stat_multiplier" },
@@ -548,12 +546,6 @@ public final class CTRNativeLauncherActivity extends Activity {
                     addOptionRow(rows, key);
                 }
             }
-            if (TAB_NAMES[i].equals("Grafis")) {
-                Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
-                log.setOnClickListener(view -> exportDebugLog());
-                debugLogRow = (View) log.getParent();
-                updateDebugRows();
-            }
             if (TAB_NAMES[i].equals("Kontrol")) {
                 addControlRows(rows);
             } else if (TAB_NAMES[i].equals("Data")) {
@@ -564,6 +556,21 @@ public final class CTRNativeLauncherActivity extends Activity {
                 Button replace = addActionRow(rows, t("Disc image", "Disc image"),
                         t("Replace", "Ganti"));
                 replace.setOnClickListener(view -> selectDiscImage());
+
+                // Everything for debugging lives here.
+                for (String key : new String[] { "debug_mode", "debug_magenta",
+                        "debug_no_feedback", "debug_no_heat" }) {
+                    addOptionRow(rows, key);
+                }
+                Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
+                log.setOnClickListener(view -> exportDebugLog());
+                debugLogRow = (View) log.getParent();
+                Button debug = addActionRow(rows, "Josjis debug", josjisDebugLabel());
+                debug.setOnClickListener(view -> {
+                    CTRTouchOverlay.setJosjisDebug(this, !CTRTouchOverlay.josjisDebug(this));
+                    debug.setText(josjisDebugLabel());
+                });
+                updateDebugRows();
             }
 
             ScrollView scroll = new ScrollView(this);
@@ -892,12 +899,6 @@ public final class CTRNativeLauncherActivity extends Activity {
         auto.setOnClickListener(view -> {
             CTRTouchOverlay.setAutoDrive(this, !CTRTouchOverlay.autoDrive(this));
             auto.setText(autoDriveLabel());
-        });
-
-        Button debug = addActionRow(rows, "Josjis debug", josjisDebugLabel());
-        debug.setOnClickListener(view -> {
-            CTRTouchOverlay.setJosjisDebug(this, !CTRTouchOverlay.josjisDebug(this));
-            debug.setText(josjisDebugLabel());
         });
 
         Button pad = addActionRow(rows, t("With gamepad", "Saat gamepad terhubung"), padUiLabel());
