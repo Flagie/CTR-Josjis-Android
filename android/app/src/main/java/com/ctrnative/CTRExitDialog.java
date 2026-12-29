@@ -51,24 +51,44 @@ final class CTRExitDialog {
         note.setPadding(0, Math.round(6 * d), 0, Math.round(18 * d));
         body.addView(note, new LinearLayout.LayoutParams(-1, -2));
 
+        LinearLayout row = new LinearLayout(a);
+        body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+
+        Button stay = new Button(a);
+        stay.setText(CTRUi.t(a, "Keep playing", "Lanjut main"));
+        CTRUi.slant(stay, true);
+        stay.setOnClickListener(v -> dialog.dismiss());
+
+        Button exit = new Button(a);
+        exit.setText(CTRUi.t(a, "Exit", "Keluar"));
+        CTRUi.slant(exit, false);
+        exit.setOnClickListener(v -> {
+            dialog.dismiss();
+            onExit.run();
+        });
+
+        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, Math.round(48 * d), 1);
+        left.rightMargin = Math.round(8 * d);
+        row.addView(stay, left);
+        row.addView(exit, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
+
         // One Controls button, the same size as Keep playing. Pressing it swaps
         // in the two choices on the same line, so the popup never grows.
         final Button controls = new Button(a);
         controls.setText(CTRUi.t(a, "Controls", "Kontrol"));
-        CTRUi.slant(controls, false);
+        CTRUi.slant(controls, true);
         final LinearLayout single = new LinearLayout(a);
-        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, Math.round(48 * d), 1);
-        half.rightMargin = Math.round(8 * d);
-        single.addView(controls, half);
-        single.addView(new View(a), new LinearLayout.LayoutParams(0, 0, 1));
+        single.addView(new View(a), new LinearLayout.LayoutParams(0, 0, 0.5f));
+        single.addView(controls, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
+        single.addView(new View(a), new LinearLayout.LayoutParams(0, 0, 0.5f));
         LinearLayout.LayoutParams singleRow = new LinearLayout.LayoutParams(-1, -2);
-        singleRow.bottomMargin = Math.round(8 * d);
+        singleRow.topMargin = Math.round(8 * d);
         body.addView(single, singleRow);
 
         final LinearLayout choice = new LinearLayout(a);
         choice.setVisibility(View.GONE);
         LinearLayout.LayoutParams choiceRow = new LinearLayout.LayoutParams(-1, -2);
-        choiceRow.bottomMargin = Math.round(8 * d);
+        choiceRow.topMargin = Math.round(8 * d);
         body.addView(choice, choiceRow);
 
         final Button touch = new Button(a);
@@ -100,27 +120,6 @@ final class CTRExitDialog {
         first.rightMargin = Math.round(8 * d);
         choice.addView(touch, first);
         choice.addView(josjis, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
-
-        LinearLayout row = new LinearLayout(a);
-        body.addView(row, new LinearLayout.LayoutParams(-1, -2));
-
-        Button stay = new Button(a);
-        stay.setText(CTRUi.t(a, "Keep playing", "Lanjut main"));
-        CTRUi.slant(stay, true);
-        stay.setOnClickListener(v -> dialog.dismiss());
-
-        Button exit = new Button(a);
-        exit.setText(CTRUi.t(a, "Exit", "Keluar"));
-        CTRUi.slant(exit, false);
-        exit.setOnClickListener(v -> {
-            dialog.dismiss();
-            onExit.run();
-        });
-
-        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, Math.round(48 * d), 1);
-        left.rightMargin = Math.round(8 * d);
-        row.addView(stay, left);
-        row.addView(exit, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
 
         dialog.setContentView(root);
         Window w = dialog.getWindow();
