@@ -162,15 +162,13 @@ public class CTRTouchOverlay extends View {
 
     private void layoutDriving(int w, int h) {
         skillLeft.set(w * 0.06f, h * 0.05f, w * 0.18f, h * 0.19f);
-        skillRight.set(w * 0.82f, h * 0.04f, w * 0.94f, h * 0.18f);
+        skillRight.set(w * 0.86f, h * 0.19f, w * 0.97f, h * 0.35f);
         brakeBar.set(w * 0.28f, h * 0.88f, w * 0.78f, h * 0.99f);
-        pauseBox.set(w * 0.30f, h * 0.02f, w * 0.40f, h * 0.11f);
+        pauseBox.set(w * 0.26f, h * 0.02f, w * 0.44f, h * 0.12f);
     }
 
     private void claimDriving(int id, float x, float y) {
-        if (hasItem() && skillLeftId < 0 && skillLeft.contains(x, y)) {
-            skillLeftId = id;
-        } else if (hasItem() && skillRightId < 0 && skillRight.contains(x, y)) {
+        if (hasItem() && skillRightId < 0 && skillRight.contains(x, y)) {
             skillRightId = id;
         } else if (brakeId < 0 && brakeBar.contains(x, y)) {
             brakeId = id;
@@ -360,10 +358,15 @@ public class CTRTouchOverlay extends View {
         final boolean on = driving() && getWidth() > 0 && getHeight() > 0;
         try {
             CTRNativeActivity.nativeJosjisSkillIcons(
-                    on ? packed(skillLeft) : 0, on ? packed(skillRight) : 0);
+                    on ? plates() : 0, on ? packed(skillRight) : 0);
         } catch (UnsatisfiedLinkError e) {
             // Native not loaded yet.
         }
+    }
+
+    /** Non-zero while the game should draw START and REM; bits say pressed. */
+    private int plates() {
+        return 0x100 | (brakeId >= 0 ? 1 : 0) | (pauseId >= 0 ? 2 : 0);
     }
 
     private int packed(android.graphics.RectF box) {
@@ -373,12 +376,7 @@ public class CTRTouchOverlay extends View {
     }
 
     private void drawDriving(Canvas canvas) {
-        if (hasItem()) {
-            drawSkill(canvas, skillLeft, skillLeftId >= 0);
-            drawSkill(canvas, skillRight, skillRightId >= 0);
-        }
-        drawPlate(canvas, brakeBar, "REM", Color.rgb(235, 60, 50), brakeId >= 0);
-        drawPlate(canvas, pauseBox, "START", Color.rgb(255, 150, 60), pauseId >= 0);
+        // START, REM and the skill box are drawn by the game itself.
         drawSide(canvas, -1);
         drawSide(canvas, 1);
     }
@@ -1557,6 +1555,8 @@ public class CTRTouchOverlay extends View {
                 ax = steerDir * 32767;
             }
         }
+
+        sendSkillPositions();
 
         if (mask != lastMask || ax != lastX || ay != lastY) {
             lastMask = mask;

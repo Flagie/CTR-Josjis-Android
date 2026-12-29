@@ -922,6 +922,12 @@ void Ctrds_DrawFps(struct GameTracker *gGT)
 		}
 	}
 
+	// Josjis Movement's START and REM, in every kind of race.
+	if ((Josjis_SkillPos(0) != 0) && Ctrds_MenuAvailableHere())
+	{
+		Josjis_DrawTouchPlates();
+	}
+
 	// Only where the font is known to be loaded.
 	if (!g_ctrds.showFps || !Ctrds_MenuAvailableHere())
 	{

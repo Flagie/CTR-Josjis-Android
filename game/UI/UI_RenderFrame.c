@@ -338,7 +338,7 @@ void UI_RenderFrame_Racing()
 					// Draw weapon and number of wumpa fruit in HUD
 					if ((Josjis_SkillPos(0) != 0) && (playerStruct == gGT->drivers[0]))
 					{
-						Josjis_DrawSkillIcons(playerStruct);
+						Josjis_DrawSkillBox(playerStruct, hudStructPtr);
 					}
 					else
 					{
@@ -554,10 +554,14 @@ void UI_RenderFrame_Racing()
 			if ((playerStruct->numWumpas >= DRIVER_WUMPA_JUICED_COUNT) && ((playerStruct->actionsFlagSet & ACTION_RACE_FINISHED) == 0))
 			{
 				// draw shining background behind wumpa fruit
-				// With the icon on the SKILL buttons the box up top stays away.
-				if (Josjis_SkillPos(0) == 0)
+				// Josjis Movement moves the box down to the SKILL button.
+				const int skill = (playerStruct == gGT->drivers[0]) ? Josjis_SkillPos(1) : 0;
+				const int dx = skill ? (((skill >> 16) * SCREEN_WIDTH) / 1000 - 256) : 0;
+				const int dy = skill ? (((skill & 0xffff) * 216) / 1000 - 20) : 0;
+
+				if (!skill || (playerStruct->heldItemID != HELD_ITEM_NONE))
 				{
-					UI_Weapon_DrawBG(hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].x, hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].y,
+					UI_Weapon_DrawBG(hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].x + dx, hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].y + dy,
 					                 hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].scale, playerStruct);
 				}
 
