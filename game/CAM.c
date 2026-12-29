@@ -1244,6 +1244,10 @@ void CAM_FollowDriver_Normal(struct CameraDC *cDC, struct Driver *d, SVec3 *push
 	cam->rot.x = 0;
 	cam->rot.y = 0;
 
+	const int camMode = (d->driverID == 0 && (cDC->flags & CAMERA_FLAG_REVERSE) == 0) ? g_ctrds.camMode : 0;
+	s16 camVertDist = zoom->vertDistance;
+	s16 camLookY = zoom->angle[2];
+
 	uVar8 = VehCalc_MapToRange(cDC->cameraMoveSpeed, (s32)zoom->speedMin, (s32)zoom->speedMax, (s32)zoom->distMin, (s32)zoom->distMax);
 
 	cam->rot.z = uVar8;
@@ -1276,6 +1280,29 @@ void CAM_FollowDriver_Normal(struct CameraDC *cDC, struct Driver *d, SVec3 *push
 	}
 	cam->rot.z += cDC->fireSpeedZoom.distanceOffset >> 8;
 
+	switch (camMode)
+	{
+	case 1: // Close
+		cam->rot.z = (s16)((s32)cam->rot.z * 65 / 100);
+		camVertDist = (s16)((s32)camVertDist * 85 / 100);
+		break;
+	case 2: // Far
+		cam->rot.z = (s16)((s32)cam->rot.z * 140 / 100);
+		camVertDist = (s16)(camVertDist + 0x20);
+		break;
+	case 3: // Driver POV (wheel & hands visible)
+		cam->rot.z = 0x28;
+		camVertDist = 0x52;
+		break;
+	case 4: // Drone POV (high overhead follow-cam)
+		cam->rot.z = (s16)((s32)cam->rot.z * 165 / 100);
+		camVertDist = (s16)(camVertDist + 0x120);
+		camLookY = (s16)(camLookY - 0x20);
+		break;
+	default:
+		break;
+	}
+
 	gte_SetRotMatrix(&cam->matrix);
 	CTR_GteLoadSVec3V0(&cam->rot);
 	gte_rtv0();
@@ -1301,12 +1328,12 @@ void CAM_FollowDriver_Normal(struct CameraDC *cDC, struct Driver *d, SVec3 *push
 	// mask-grab
 	if ((cDC->flags & CAMERA_FLAG_MASK_GRAB) != 0)
 	{
-		cam->pos.y = CTR_MipsSra(d->quadBlockHeight, 8) + (s32)cDC->maskGrabHeightOffset + (s32)zoom->vertDistance;
+		cam->pos.y = CTR_MipsSra(d->quadBlockHeight, 8) + (s32)cDC->maskGrabHeightOffset + (s32)camVertDist;
 	}
 
 	else
 	{
-		cam->pos.y += cam->delta.y + (s32)zoom->vertDistance;
+		cam->pos.y += cam->delta.y + (s32)camVertDist;
 	}
 
 	cam->pos.z += cam->delta.z;
@@ -1364,7 +1391,22 @@ void CAM_FollowDriver_Normal(struct CameraDC *cDC, struct Driver *d, SVec3 *push
 
 	cam->delta.x += (s32)cam->rot.x;
 	cam->delta.z += (s32)cam->rot.z;
-	cam->delta.y += (s32)cam->rot.y + (s32)zoom->angle[2];
+	cam->delta.y += (s32)cam->rot.y + (s32)camLookY;
+
+	if (camMode == 3)
+	{
+		SVec3 lookAhead;
+		Vec3 lookOff;
+		lookAhead.x = 0;
+		lookAhead.y = 0;
+		lookAhead.z = -0x160;
+		CTR_GteLoadSVec3V0(&lookAhead);
+		gte_rtv0();
+		CTR_GteStoreMAC(lookOff.v);
+		cam->delta.x = CTR_MipsSra(d->posCurr.x, 8) + lookOff.x;
+		cam->delta.y = CTR_MipsSra(d->posCurr.y, 8) + 0x38;
+		cam->delta.z = CTR_MipsSra(d->posCurr.z, 8) + lookOff.z;
+	}
 
 	cDC->desiredRot.x = ((zoom->angle[1] * (s32)cDC->desiredRot.x) + ((0x100 - (s32)zoom->angle[1]) * (s32)d->rotCurr.z)) >> 8;
 
@@ -1500,7 +1542,7 @@ void CAM_FollowDriver_Normal(struct CameraDC *cDC, struct Driver *d, SVec3 *push
 			scratchWork->terrainHeightFloor = 0;
 		}
 
-		x = (s32)scratchWork->terrainHeightFloor + (s32)zoom->vertDistance;
+		x = (s32)scratchWork->terrainHeightFloor + (s32)camVertDist;
 		if (cam->pos.y < x)
 		{
 			cam->pos.y = x;
@@ -1520,9 +1562,9 @@ void CAM_FollowDriver_Normal(struct CameraDC *cDC, struct Driver *d, SVec3 *push
 LAB_8001ab04:
 
 	// if mask grabs you when you're underwater
-	if (((gGT->level1->configFlags & 2) != 0) && (cam->pos.y < zoom->vertDistance))
+	if (((gGT->level1->configFlags & 2) != 0) && (cam->pos.y < camVertDist))
 	{
-		cam->pos.y = zoom->vertDistance;
+		cam->pos.y = camVertDist;
 	}
 
 	if (cDC->BlastedLerp.boolLerpPending != 0)

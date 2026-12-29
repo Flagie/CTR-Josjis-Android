@@ -316,11 +316,9 @@ public class CTRTouchOverlay extends View {
         invalidate();
     }
 
-    /** Hop: both fingers do nothing more until lifted, and R1 is pulsed. */
+    /** Hop: pulse R1 while keeping the active steering finger alive. */
     private void jump(int id, long now) {
-        spentIds.add(steerId);
         spentIds.add(id);
-        steerId = -1;
         drifting = false;
         jumpUntil = now + JUMP_HOLD_MS;
         // Send the release of R1 even if no finger moves afterwards.
