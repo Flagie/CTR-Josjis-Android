@@ -931,7 +931,7 @@ internal void NativeRenderer_LoadRenderTargetFromVRAM(struct NativeRenderTarget 
 	glDisable(GL_BLEND);
 	glDisable(GL_SCISSOR_TEST);
 	glDisable(GL_STENCIL_TEST);
-	glViewport(0, 0, target->width, target->height);
+	NativeRenderer_SetViewPort(0, 0, target->width, target->height);
 
 	// The destination is the target, which may be scaled; the source is always
 	// the native-resolution rectangle in VRAM. Passing the target's own size as
@@ -947,7 +947,11 @@ internal void NativeRenderer_LoadRenderTargetFromVRAM(struct NativeRenderTarget 
 			srcH /= s_internalScale;
 		}
 
-		NativeRenderer_DrawVRAMRegion(x, y, srcW, srcH);
+		// Unpack straight into the target without the presentation post chain
+		// (FXAA/CRT/upscale), which uses the screen viewport (s_lastViewport*)
+		// and otherwise shrinks the previous frame horizontally by viewW/targetW
+		// while baking CRT/FXAA into the game framebuffer every frame.
+		NativeRenderer_DrawVRAMRegionRaw(x, y, srcW, srcH);
 	}
 	glClear(GL_STENCIL_BUFFER_BIT);
 	glEnable(GL_STENCIL_TEST);
