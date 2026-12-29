@@ -131,6 +131,8 @@ final class CTRDSSettings {
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
         new Option("debug_no_heat", "Test: no heat haze",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+        new Option("debug_screenshot", "Debug screenshots in ZIP",
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
 
         new Option("josjis_turn", "Custom steering: turning",
                 new int[] { 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100 },

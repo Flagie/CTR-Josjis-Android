@@ -89,6 +89,7 @@ struct CtrdsLayout g_ctrds = {
     .swapFaceButtons = 0,
     .josjisTurn = 95,
     .josjisDrift = 75,
+    .camMode = 0,
     .touchControls = 0,
     .skipAv = 0,
     .primReject = 1,
@@ -409,6 +410,7 @@ void Ctrds_SaveConfig(void)
 	fprintf(f, "debug_no_heat=%d\n", g_ctrds.debugNoHeat);
 	fprintf(f, "josjis_turn=%d\n", g_ctrds.josjisTurn);
 	fprintf(f, "josjis_drift=%d\n", g_ctrds.josjisDrift);
+	fprintf(f, "cam_mode=%d\n", g_ctrds.camMode);
 	fprintf(f, "custom_char_enabled=%d\n", g_ctrds.customCharEnabled);
 	fprintf(f, "custom_char_model=%d\n", g_ctrds.customCharModel);
 	fprintf(f, "custom_char_icon=%d\n", g_ctrds.customCharIcon);
@@ -2019,6 +2021,10 @@ void Ctrds_LoadConfig(void)
 		else if (strncmp(line, "josjis_drift", 12) == 0)
 		{
 			g_ctrds.josjisDrift = value;
+		}
+		else if (strncmp(line, "cam_mode", 8) == 0)
+		{
+			g_ctrds.camMode = (value >= 0 && value <= 4) ? value : 0;
 		}
 		else if (strncmp(line, "debug_no_heat", 13) == 0)
 		{

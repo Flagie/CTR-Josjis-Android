@@ -2081,7 +2081,7 @@ struct Data
 	struct RectMenu menuArcadeCup;
 
 	// 0x800844E4
-	struct MenuRow rowsArcadeRace[7];
+	struct MenuRow rowsArcadeRace[8];
 
 // +2 padding
 #if BUILD == UsaRetail

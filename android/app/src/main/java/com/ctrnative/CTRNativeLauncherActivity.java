@@ -571,7 +571,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
                 // Everything for debugging lives here.
                 for (String key : new String[] { "debug_mode", "debug_magenta",
-                        "debug_no_feedback", "debug_no_heat" }) {
+                        "debug_no_feedback", "debug_no_heat", "debug_screenshot" }) {
                     addOptionRow(rows, key);
                 }
                 Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
@@ -1471,10 +1471,12 @@ public final class CTRNativeLauncherActivity extends Activity {
             if ((resultCode == RESULT_OK) && (data != null) && (data.getData() != null)) {
                 try (ZipOutputStream zip = new ZipOutputStream(
                         getContentResolver().openOutputStream(data.getData()))) {
+                    final boolean includeShots = settings.get(
+                            CTRSteerTuning.option("debug_screenshot")) != 0;
                     File[] files = getAssetDirectory().listFiles(
                             (dir, name) -> name.equals("debug_gfx.txt")
                                     || name.equals("ctrds.cfg")
-                                    || name.matches("debug_\\d\\d\\.bmp"));
+                                    || (includeShots && name.matches("debug_\\d\\d\\.bmp")));
                     if (files == null) {
                         throw new IOException("no files");
                     }

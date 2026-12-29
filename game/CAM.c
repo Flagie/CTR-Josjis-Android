@@ -784,8 +784,41 @@ void CAM_FollowDriver_AngleAxis(struct CameraDC *cDC, struct Driver *d, struct C
 	}
 
 	CAM_FollowDriver_AngleAxis_LoadGteMatrix(axisMatrix, d);
-	CAM_FollowDriver_AngleAxis_TransformOffset(&cDC->driverOffset_CamEyePos, eye);
-	CAM_FollowDriver_AngleAxis_TransformOffset(&cDC->driverOffset_CamLookAtPos, &lookAt);
+	{
+		SVec3 eyeOff = cDC->driverOffset_CamEyePos;
+		SVec3 lookOff = cDC->driverOffset_CamLookAtPos;
+		if (d->driverID == 0)
+		{
+			switch (g_ctrds.camMode)
+			{
+			case 1: // Close
+				eyeOff.y = (s16)(eyeOff.y * 85 / 100);
+				eyeOff.z = (s16)(eyeOff.z * 65 / 100);
+				break;
+			case 2: // Far
+				eyeOff.y = (s16)(eyeOff.y + 0x20);
+				eyeOff.z = (s16)(eyeOff.z * 140 / 100);
+				break;
+			case 3: // Driver POV (wheel & hands visible)
+				eyeOff.x = 0;
+				eyeOff.y = 0x52;
+				eyeOff.z = -0x28;
+				lookOff.x = 0;
+				lookOff.y = 0x38;
+				lookOff.z = 0x160;
+				break;
+			case 4: // Drone POV (high overhead follow-cam)
+				eyeOff.y = (s16)(eyeOff.y + 0x120);
+				eyeOff.z = (s16)(eyeOff.z * 165 / 100);
+				lookOff.y = (s16)(lookOff.y - 0x20);
+				break;
+			default:
+				break;
+			}
+		}
+		CAM_FollowDriver_AngleAxis_TransformOffset(&eyeOff, eye);
+		CAM_FollowDriver_AngleAxis_TransformOffset(&lookOff, &lookAt);
+	}
 
 	if ((cDC->flags & CAMERA_FLAG_DIRECTION_CHANGED) != 0)
 	{

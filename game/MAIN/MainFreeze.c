@@ -910,6 +910,15 @@ void MainFreeze_MenuPtrDefault(struct RectMenu *menu)
 	// get stringID from selected row
 	stringID = menu->rows[menu->rowSelected].stringIndex;
 
+	// stringID 0x2FF: "CAMERA: ..." (cycles camera preset in-place)
+	if (stringID == 0x2FF)
+	{
+		g_ctrds.camMode = (g_ctrds.camMode + 1) % 5;
+		Ctrds_SaveConfig();
+		OtherFX_Play(1, 1);
+		return;
+	}
+
 	// stringID 14: "OPTIONS"
 	if (stringID == 14)
 	{

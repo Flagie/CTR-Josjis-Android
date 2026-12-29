@@ -294,6 +294,7 @@ struct CtrdsLayout
 	int debugNoHeat;          // test: skip the heat haze effect (needs debugMode)
 	int josjisTurn;           // Soft steering, percent of full lock before a drift
 	int josjisDrift;          // Soft steering, percent of full lock while drifting
+	int camMode;              // 0 = normal, 1 = close, 2 = driver POV, 3 = drone POV
 	int customCharEnabled;    // 0 off (default), 1 = apply custom character overrides for P1
 	int customCharModel;      // -1 = selected character, 0..15 = override P1 driver+kart model
 	int customCharIcon;       // -1 = selected character, 0..15 = override P1 HUD icon

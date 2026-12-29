@@ -438,7 +438,15 @@ void RECTMENU_GetWidth(struct RectMenu *m, s16 *width, b32 boolCheckSubmenu)
 	for (row = m->rows; row->stringIndex != -1; row++)
 	{
 		// width of string in each row
-		lineWidth = DecalFont_GetLineWidth(((row->stringIndex & 0x7fff) == 0x2FE) ? "FAIR PLAY" : sdata->lngStrings[row->stringIndex & 0x7fff], fontType);
+		const int rowIdx = row->stringIndex & 0x7fff;
+		const char *rowStr = (rowIdx == 0x2FE) ? "FAIR PLAY"
+			: (rowIdx == 0x2FF) ? ((g_ctrds.camMode == 1) ? "CAMERA: CLOSE"
+				: (g_ctrds.camMode == 2) ? "CAMERA: FAR"
+				: (g_ctrds.camMode == 3) ? "CAMERA: DRIVER"
+				: (g_ctrds.camMode == 4) ? "CAMERA: DRONE"
+				: "CAMERA: NORMAL")
+			: sdata->lngStrings[rowIdx];
+		lineWidth = DecalFont_GetLineWidth(rowStr, fontType);
 
 		// set new width if new max is found
 		if (*width < (lineWidth + 1))
@@ -621,13 +629,25 @@ LAB_80045e94:
 						{
 							textFlags |= 0x8000;
 						}
-						titleString = ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY" : sdata->lngStrings[uVar5 & 0x7fff];
+						titleString = ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY"
+							: ((uVar5 & 0x7fff) == 0x2FF) ? ((g_ctrds.camMode == 1) ? "CAMERA: CLOSE"
+								: (g_ctrds.camMode == 2) ? "CAMERA: FAR"
+								: (g_ctrds.camMode == 3) ? "CAMERA: DRIVER"
+								: (g_ctrds.camMode == 4) ? "CAMERA: DRONE"
+								: "CAMERA: NORMAL")
+							: sdata->lngStrings[uVar5 & 0x7fff];
 						index = local_2c;
 					}
 					else
 					{
 						textFlags |= 0x8000;
-						titleString = ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY" : sdata->lngStrings[uVar5 & 0x7fff];
+						titleString = ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY"
+							: ((uVar5 & 0x7fff) == 0x2FF) ? ((g_ctrds.camMode == 1) ? "CAMERA: CLOSE"
+								: (g_ctrds.camMode == 2) ? "CAMERA: FAR"
+								: (g_ctrds.camMode == 3) ? "CAMERA: DRIVER"
+								: (g_ctrds.camMode == 4) ? "CAMERA: DRONE"
+								: "CAMERA: NORMAL")
+							: sdata->lngStrings[uVar5 & 0x7fff];
 						sVar4 = (s16)(posX + menu->posX_prev + local_30);
 						index = posX_prev;
 					}
