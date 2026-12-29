@@ -76,7 +76,7 @@ public class CTRTouchOverlay extends View {
     /** Strength of the hit/crash vibration, same names as HAPTIC_NAMES. */
     static int shockLevel(Context context) {
         return context.getSharedPreferences("haptic", Context.MODE_PRIVATE)
-                .getInt("shock", 1);
+                .getInt("shock", 0);
     }
 
     static void setShockLevel(Context context, int level) {
