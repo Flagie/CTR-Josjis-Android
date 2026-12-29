@@ -68,7 +68,7 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace assembleRelease
 
       - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "CTR-Fusion-v1.${{ env.NOMOR_BUILD }}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "CTR-Josjis-v1.${{ env.NOMOR_BUILD }}.apk"
 
       # Gradle may sign with a throwaway key it generates itself, so sign again
       # with ours to keep the same signature on every build.
@@ -76,14 +76,14 @@ jobs:
         run: |
           alat="$ANDROID_HOME/build-tools/34.0.0"
           "$alat/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
-            --ks-pass pass:android --key-pass pass:android "CTR-Fusion-v1.${{ env.NOMOR_BUILD }}.apk"
-          "$alat/apksigner" verify --print-certs "CTR-Fusion-v1.${{ env.NOMOR_BUILD }}.apk"
+            --ks-pass pass:android --key-pass pass:android "CTR-Josjis-v1.${{ env.NOMOR_BUILD }}.apk"
+          "$alat/apksigner" verify --print-certs "CTR-Josjis-v1.${{ env.NOMOR_BUILD }}.apk"
 
       - name: Publicar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: CTR-Fusion-v1.${{ env.NOMOR_BUILD }}
-          path: CTR-Fusion-v1.${{ env.NOMOR_BUILD }}.apk
+          name: CTR-Josjis-v1.${{ env.NOMOR_BUILD }}
+          path: CTR-Josjis-v1.${{ env.NOMOR_BUILD }}.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -103,7 +103,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.${{ needs.build-android.outputs.nomor }}
-          name: CTR Fusion v1.${{ needs.build-android.outputs.nomor }}
+          name: CTR Josjis v1.${{ needs.build-android.outputs.nomor }}
           body: |
             Build Android otomatis.
 
