@@ -121,12 +121,134 @@ final class CTRExitDialog {
         choice.addView(touch, first);
         choice.addView(josjis, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
 
+        // With debug mode on in the launcher, steering tuning sits beside the choices.
+        final CTRDSSettings settings = CTRSteerTuning.settings(a);
+        final boolean tuning = settings.get(CTRSteerTuning.option("debug_mode")) == 1;
+        if (tuning) {
+            root.removeView(body);
+            LinearLayout columns = new LinearLayout(a);
+            columns.addView(body, new LinearLayout.LayoutParams(0, -2, 1));
+            columns.addView(tuningPanel(a, settings),
+                    new LinearLayout.LayoutParams(Math.round(280 * d), -2));
+            root.addView(columns, new LinearLayout.LayoutParams(-1, -2));
+        }
+
         dialog.setContentView(root);
         Window w = dialog.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         w.setDimAmount(0.7f);
-        w.setLayout(Math.round(380 * d), -2);
+        w.setLayout(Math.round((tuning ? 620 : 380) * d), -2);
         return dialog;
+    }
+
+    private static View tuningPanel(Activity a, CTRDSSettings settings) {
+        final float d = a.getResources().getDisplayMetrics().density;
+        final CTRDSSettings.Option turn = CTRSteerTuning.option("josjis_turn");
+        final CTRDSSettings.Option drift = CTRSteerTuning.option("josjis_drift");
+
+        LinearLayout panel = new LinearLayout(a);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(12 * d);
+        panel.setPadding(0, pad, pad, pad);
+
+        final Button[] slots = new Button[3];
+        final TextView saved = label(a, "");
+        final TextView turnValue = label(a, "");
+        final TextView driftValue = label(a, "");
+        final Runnable refresh = () -> {
+            int active = CTRSteerTuning.active(a);
+            StringBuilder all = new StringBuilder();
+            for (int i = 0; i < 3; i++) {
+                CTRUi.slant(slots[i], active == i + 1);
+                slots[i].setTextSize(13);
+                all.append(i == 0 ? "" : "   ").append(CTRSteerTuning.describe(a, i + 1));
+            }
+            saved.setText(all);
+            turnValue.setText(CTRUi.t(a, "Turn ", "Biasa ") + settings.nameOf(turn));
+            driftValue.setText(CTRUi.t(a, "Drift ", "Ngepot ") + settings.nameOf(drift));
+        };
+        // Both the running game and the config file get the new values.
+        final Runnable apply = () -> {
+            settings.save();
+            try {
+                CTRNativeActivity.nativeJosjisSteerValues(settings.get(turn), settings.get(drift));
+            } catch (UnsatisfiedLinkError e) {
+                android.util.Log.w("JOSJIS", "steer values: " + e);
+            }
+            refresh.run();
+        };
+
+        LinearLayout profiles = new LinearLayout(a);
+        for (int i = 0; i < 3; i++) {
+            final int slot = i + 1;
+            slots[i] = new Button(a);
+            slots[i].setText("Profil " + slot);
+            slots[i].setOnClickListener(v -> {
+                CTRSteerTuning.setActive(a, slot);
+                if (CTRSteerTuning.turn(a, slot) != 0) {
+                    settings.set(turn, CTRSteerTuning.turn(a, slot));
+                    settings.set(drift, CTRSteerTuning.drift(a, slot));
+                }
+                apply.run();
+            });
+            profiles.addView(slots[i], new LinearLayout.LayoutParams(0, Math.round(40 * d), 1));
+        }
+        panel.addView(profiles);
+        panel.addView(saved);
+
+        for (int row = 0; row < 2; row++) {
+            final CTRDSSettings.Option option = row == 0 ? turn : drift;
+            LinearLayout line = new LinearLayout(a);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            for (int side = -1; side <= 1; side += 2) {
+                final int step = side * 5;
+                Button b = new Button(a);
+                b.setText(side < 0 ? "\u2212" : "+");
+                CTRUi.slant(b, false);
+                b.setOnClickListener(v -> {
+                    // Stops at the ends instead of wrapping around.
+                    int value = Math.max(25, Math.min(100, settings.get(option) + step));
+                    settings.set(option, value);
+                    apply.run();
+                });
+                line.addView(b, new LinearLayout.LayoutParams(Math.round(56 * d), Math.round(40 * d)));
+                if (side < 0) {
+                    line.addView(row == 0 ? turnValue : driftValue,
+                            new LinearLayout.LayoutParams(0, -2, 1));
+                }
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = Math.round(8 * d);
+            panel.addView(line, lp);
+        }
+
+        Button save = new Button(a);
+        save.setText(CTRUi.t(a, "Save to profile", "Simpan ke profil"));
+        CTRUi.slant(save, true);
+        save.setOnClickListener(v -> {
+            boolean ok = CTRSteerTuning.save(a, CTRSteerTuning.active(a),
+                    settings.get(turn), settings.get(drift));
+            refresh.run();
+            android.widget.Toast.makeText(a, ok
+                    ? CTRUi.t(a, "Profile saved.", "Profil tersimpan.")
+                    : CTRUi.t(a, "Saving failed.", "Gagal menyimpan."),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.round(40 * d));
+        lp.topMargin = Math.round(8 * d);
+        panel.addView(save, lp);
+
+        refresh.run();
+        return panel;
+    }
+
+    private static TextView label(Activity a, String text) {
+        TextView view = new TextView(a);
+        view.setText(text);
+        view.setTextColor(Color.WHITE);
+        view.setTextSize(13);
+        view.setGravity(Gravity.CENTER);
+        return view;
     }
 
     /** The checkered flag strip along the top edge. */

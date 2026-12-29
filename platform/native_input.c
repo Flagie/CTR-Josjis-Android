@@ -1448,6 +1448,14 @@ JNIEXPORT jstring JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisState
 	return (*env)->NewStringUTF(env, line);
 }
 
+JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSteerValues(JNIEnv *env, jclass cls, jint turn, jint drift)
+{
+	(void)env;
+	(void)cls;
+
+	Josjis_SetSteerValues((int)turn, (int)drift);
+}
+
 JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSteer(JNIEnv *env, jclass cls, jint mode)
 {
 	(void)env;

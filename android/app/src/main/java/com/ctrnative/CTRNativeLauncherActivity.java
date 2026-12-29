@@ -800,72 +800,34 @@ public final class CTRNativeLauncherActivity extends Activity {
         debugLogRow.setVisibility(on ? View.VISIBLE : View.GONE);
         steerSaveRow.setVisibility(on ? View.VISIBLE : View.GONE);
         steerProfileRow.setVisibility(on ? View.VISIBLE : View.GONE);
-        steerProfile.setText(steerProfileText(activeSteerProfile()));
+        steerProfile.setText(steerProfileText(CTRSteerTuning.active(this)));
     }
 
-    // Three slots for the steering values, kept by the launcher. Choosing a
-    // slot copies it into the settings the game reads.
-    private android.content.SharedPreferences steerProfiles() {
-        return getSharedPreferences("CTRSteerProfiles", MODE_PRIVATE);
-    }
-
-    private int activeSteerProfile() {
-        return steerProfiles().getInt("active", 1);
-    }
-
-    private static CTRDSSettings.Option optionFor(String key) {
-        for (CTRDSSettings.Option option : CTRDSSettings.OPTIONS) {
-            if (option.key.equals(key)) {
-                return option;
-            }
-        }
-        throw new IllegalArgumentException(key);
-    }
-
-    /** "1: 75/40" (turning/drifting), or "1: empty". */
+    // Choosing a profile slot copies it into the settings the game reads.
     private String steerProfileText(int slot) {
-        int turn = steerProfiles().getInt("turn" + slot, 0);
-        if (turn == 0) {
-            return slot + ": " + t("empty", "kosong");
-        }
-        return slot + ": " + turn + "/" + steerProfiles().getInt("drift" + slot, 0);
+        return CTRSteerTuning.describe(this, slot);
     }
 
     private void nextSteerProfile() {
-        int slot = (activeSteerProfile() % 3) + 1;
-        steerProfiles().edit().putInt("active", slot).apply();
+        int slot = (CTRSteerTuning.active(this) % 3) + 1;
+        CTRSteerTuning.setActive(this, slot);
         // An empty slot leaves the current values, ready to be saved into it.
-        if (steerProfiles().getInt("turn" + slot, 0) != 0) {
-            settings.set(optionFor("josjis_turn"), steerProfiles().getInt("turn" + slot, 75));
-            settings.set(optionFor("josjis_drift"), steerProfiles().getInt("drift" + slot, 40));
+        if (CTRSteerTuning.turn(this, slot) != 0) {
+            settings.set(CTRSteerTuning.option("josjis_turn"), CTRSteerTuning.turn(this, slot));
+            settings.set(CTRSteerTuning.option("josjis_drift"), CTRSteerTuning.drift(this, slot));
             settings.save();
             refreshOptionButtons();
         }
         updateDebugRows();
     }
 
-    /** Saves the current values and writes all three slots to the Josjis log. */
     private void saveSteerProfile() {
-        int slot = activeSteerProfile();
-        steerProfiles().edit()
-                .putInt("turn" + slot, settings.get(optionFor("josjis_turn")))
-                .putInt("drift" + slot, settings.get(optionFor("josjis_drift")))
-                .apply();
+        boolean ok = CTRSteerTuning.save(this, CTRSteerTuning.active(this),
+                settings.get(CTRSteerTuning.option("josjis_turn")),
+                settings.get(CTRSteerTuning.option("josjis_drift")));
         updateDebugRows();
-
-        StringBuilder line = new StringBuilder("=== profil belok (biasa/ngepot) ")
-                .append(new java.util.Date()).append(" dipakai=").append(slot);
-        for (int i = 1; i <= 3; i++) {
-            line.append(" | ").append(steerProfileText(i));
-        }
-        File file = new File(getExternalFilesDir(null), CTRTouchOverlay.JOSJIS_LOG);
-        try (java.io.FileWriter out = new java.io.FileWriter(file, true)) {
-            out.write(line.append('\n').toString());
-            toast(t("Profile saved.", "Profil tersimpan."));
-        } catch (IOException e) {
-            toast(t("Saved, but the log could not be written.",
-                    "Tersimpan, tapi log gagal ditulis."));
-        }
+        toast(ok ? t("Profile saved.", "Profil tersimpan.")
+                : t("Saving failed.", "Gagal menyimpan."));
     }
 
     private File getDebugLog() {

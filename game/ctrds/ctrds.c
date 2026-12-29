@@ -1256,6 +1256,13 @@ static int s_josjisBoostTier = 0;
 static int s_josjisSteerMode = 0;
 static int s_josjisSteerPct = 100;
 
+// Changed from the popup while the game runs, so later config saves keep them.
+void Josjis_SetSteerValues(int turn, int drift)
+{
+	g_ctrds.josjisTurn = turn;
+	g_ctrds.josjisDrift = drift;
+}
+
 void Josjis_SetSteerMode(int mode)
 {
 	__atomic_store_n(&s_josjisSteerMode, mode, __ATOMIC_RELEASE);
