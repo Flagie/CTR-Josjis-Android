@@ -347,10 +347,13 @@ public final class CTRNativeLauncherActivity extends Activity {
         page.addView(layoutButton, menuButton());
 
         TextView credits = makeText(t("Original source: ", "Sumber asli: ")
-                + "github.com/Ufoex/ctr-native-fusion (GPL-3.0)\n"
+                + "CTR Fusion (GPL-3.0): https://github.com/Ufoex/ctr-native-fusion\n"
                 + t("Initial Android port: ", "Port Android awal: ") + "Simon Butt (Simon358)\n"
+                + "CTR Native: https://github.com/Simon358/ctr-native-android\n"
                 + t("Decompilation: ", "Dekompilasi: ") + "CTR-ModSDK", 12.0f, COLOR_MUTED);
         credits.setGravity(Gravity.START);
+        credits.setLinkTextColor(COLOR_ACCENT);
+        android.text.util.Linkify.addLinks(credits, android.text.util.Linkify.WEB_URLS);
         page.addView(credits, stacked(0));
 
         // Left: title and menu. Right: disc, disc status and version.
