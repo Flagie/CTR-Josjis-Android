@@ -1404,9 +1404,9 @@ void Josjis_Snapshot(char *out, int size)
 
 	d = gGT->drivers[0];
 	snprintf(out, (size_t)size,
-	         "game t=%d race=%d jeda=%d lampu=%d tombol=%x stikX=%d setir=%d halus=%d/%d speed=%d reserves=%d fireCap=%d meter=%d state=%d flag=%x boost=[%s]",
+	         "game t=%d race=%d jeda=%d lampu=%d tombol=%x stikX=%d setir=%d geser=%d halus=%d/%d speed=%d reserves=%d fireCap=%d meter=%d state=%d flag=%x boost=[%s]",
 	         gGT->timer, Ctrds_InRace(), (gGT->gameMode1 & PAUSE_ALL) != 0, gGT->trafficLightsTimer,
-	         (unsigned)sdata->gGamepads->gamepad[0].buttonsHeldCurrFrame, sdata->gGamepads->gamepad[0].stickLX, s_josjisSteerPct, g_ctrds.josjisTurn, g_ctrds.josjisDrift, d->speedApprox, d->reserves,
+	         (unsigned)sdata->gGamepads->gamepad[0].buttonsHeldCurrFrame, sdata->gGamepads->gamepad[0].stickLX, s_josjisSteerPct, __atomic_load_n(&s_josjisSlide, __ATOMIC_ACQUIRE), g_ctrds.josjisTurn, g_ctrds.josjisDrift, d->speedApprox, d->reserves,
 	         d->fireSpeedCap, d->turbo_MeterRoomLeft, d->kartState, (unsigned)d->actionsFlagSet, s_josjisLast);
 }
 

@@ -257,6 +257,37 @@ public class CTRTouchOverlay extends View {
             buzz(getContext());
         }
         slidePct = Math.round(Math.max(0f, amount * steerDir) * 100f);
+        if (debugOn) {
+            logSlide(x);
+            invalidate();    // the bar under the finger follows the slide
+        }
+    }
+
+    private int loggedSlide = 999;
+
+    /** One line per 10% of change, signed: minus is left, plus is right. */
+    private void logSlide(float x) {
+        final int signed = steerDir * slidePct;
+        if (Math.abs(signed - loggedSlide) < 10 && !(signed == 0 && loggedSlide != 0)) {
+            return;
+        }
+        loggedSlide = signed;
+        fileLog(String.format(java.util.Locale.US, "  geser %d%% x=%.3f posisi=%.0fpx", signed,
+                x / getWidth(), slidePos));
+    }
+
+    /** Where the slide is: full left, straight in the middle, full right. */
+    private void drawSlideBar(Canvas canvas, Mark mark, float radius, Paint paint) {
+        final float half = radius * 2.5f;
+        final float y = mark.y + radius * 1.6f;
+        final float end = getWidth() * (SLIDE_HALF + SLIDE_SLACK);
+        paint.setStrokeWidth(radius * 0.16f);
+        paint.setColor(0xCCFFFFFF);
+        canvas.drawLine(mark.x - half, y, mark.x + half, y, paint);
+        canvas.drawLine(mark.x, y - radius * 0.35f, mark.x, y + radius * 0.35f, paint);
+        paint.setColor(0xFF2BFF7A);
+        canvas.drawCircle(mark.x + half * Math.max(-1f, Math.min(1f, slidePos / end)), y,
+                radius * 0.3f, paint);
     }
 
     private static final long TAKE_OVER_MS = 250;
@@ -786,7 +817,12 @@ public class CTRTouchOverlay extends View {
             text.setTextSize(radius);
             canvas.drawText(String.valueOf(mark.number), mark.x, mark.y + radius * 0.35f, text);
             text.setTextSize(radius * 0.55f);
-            canvas.drawText(role, mark.x, mark.y - radius * 1.25f, text);
+            final boolean steering = held && mark.id == steerId;
+            canvas.drawText(steering ? role + " " + slidePct + "%" : role, mark.x,
+                    mark.y - radius * 1.25f, text);
+            if (steering) {
+                drawSlideBar(canvas, mark, radius, disc);
+            }
         }
         if (fading) {
             postInvalidateDelayed(100);
