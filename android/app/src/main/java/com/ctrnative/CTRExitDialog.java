@@ -48,42 +48,8 @@ final class CTRExitDialog {
         note.setTextColor(Color.rgb(150, 155, 165));
         note.setTextSize(14);
         note.setGravity(Gravity.CENTER);
-        note.setPadding(0, Math.round(6 * d), 0, Math.round(14 * d));
+        note.setPadding(0, Math.round(6 * d), 0, Math.round(18 * d));
         body.addView(note, new LinearLayout.LayoutParams(-1, -2));
-
-        TextView controls = new TextView(a);
-        controls.setText(CTRUi.t(a, "Controls", "Kontrol"));
-        controls.setTextColor(Color.rgb(150, 155, 165));
-        controls.setTextSize(14);
-        controls.setPadding(0, 0, 0, Math.round(6 * d));
-        body.addView(controls, new LinearLayout.LayoutParams(-1, -2));
-
-        LinearLayout choice = new LinearLayout(a);
-        LinearLayout.LayoutParams choiceRow = new LinearLayout.LayoutParams(-1, -2);
-        choiceRow.bottomMargin = Math.round(18 * d);
-        body.addView(choice, choiceRow);
-
-        final Button touch = new Button(a);
-        touch.setText("Touchscreen pad");
-        final Button josjis = new Button(a);
-        josjis.setText("Josjis mode");
-        final Runnable highlight = () -> {
-            boolean auto = CTRTouchOverlay.autoDrive(a);
-            CTRUi.slant(touch, !auto);
-            CTRUi.slant(josjis, auto);
-        };
-        highlight.run();
-        View.OnClickListener pick = v -> {
-            CTRTouchOverlay.setAutoDrive(a, v == josjis);
-            highlight.run();
-            onControlsChanged.run();
-        };
-        touch.setOnClickListener(pick);
-        josjis.setOnClickListener(pick);
-        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, Math.round(48 * d), 1);
-        first.rightMargin = Math.round(8 * d);
-        choice.addView(touch, first);
-        choice.addView(josjis, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
 
         LinearLayout row = new LinearLayout(a);
         body.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -105,6 +71,48 @@ final class CTRExitDialog {
         left.rightMargin = Math.round(8 * d);
         row.addView(stay, left);
         row.addView(exit, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
+
+        // One Controls button; the two choices only appear after pressing it.
+        final Button controls = new Button(a);
+        CTRUi.slant(controls, false);
+        LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(-1, Math.round(44 * d));
+        wide.topMargin = Math.round(8 * d);
+        body.addView(controls, wide);
+
+        final LinearLayout choice = new LinearLayout(a);
+        choice.setVisibility(View.GONE);
+        LinearLayout.LayoutParams choiceRow = new LinearLayout.LayoutParams(-1, -2);
+        choiceRow.topMargin = Math.round(8 * d);
+        body.addView(choice, choiceRow);
+
+        final Button touch = new Button(a);
+        touch.setText("Touchscreen pad");
+        final Button josjis = new Button(a);
+        josjis.setText("Josjis mode");
+        final Runnable highlight = () -> {
+            boolean auto = CTRTouchOverlay.autoDrive(a);
+            CTRUi.slant(touch, !auto);
+            CTRUi.slant(josjis, auto);
+            touch.setTextSize(12);
+            josjis.setTextSize(12);
+            controls.setText(CTRUi.t(a, "Controls: ", "Kontrol: ")
+                    + (auto ? "Josjis mode" : "Touchscreen pad"));
+        };
+        highlight.run();
+        controls.setOnClickListener(v -> choice.setVisibility(
+                choice.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
+        View.OnClickListener pick = v -> {
+            CTRTouchOverlay.setAutoDrive(a, v == josjis);
+            highlight.run();
+            choice.setVisibility(View.GONE);
+            onControlsChanged.run();
+        };
+        touch.setOnClickListener(pick);
+        josjis.setOnClickListener(pick);
+        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, Math.round(48 * d), 1);
+        first.rightMargin = Math.round(8 * d);
+        choice.addView(touch, first);
+        choice.addView(josjis, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
 
         dialog.setContentView(root);
         Window w = dialog.getWindow();
