@@ -48,11 +48,22 @@ final class CTRUi {
         b.setStateListAnimator(null);
     }
 
+    /** The same slanted box with an outline, for labels such as the launcher badge. */
+    static android.graphics.drawable.Drawable slantFrame(int fill, int stroke, int strokeWidth, int lean) {
+        SlantDrawable frame = new SlantDrawable(fill, lean);
+        frame.outline = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        frame.outline.setStyle(android.graphics.Paint.Style.STROKE);
+        frame.outline.setStrokeWidth(strokeWidth);
+        frame.outline.setColor(stroke);
+        return frame;
+    }
+
     private static final class SlantDrawable extends android.graphics.drawable.Drawable {
         private final android.graphics.Paint paint =
                 new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Path path = new android.graphics.Path();
         private final int lean;
+        private android.graphics.Paint outline;
 
         SlantDrawable(int color, int lean) {
             paint.setColor(color);
@@ -62,13 +73,18 @@ final class CTRUi {
         @Override
         public void draw(android.graphics.Canvas canvas) {
             android.graphics.Rect r = getBounds();
+            // Keep the whole outline inside the bounds.
+            float inset = outline == null ? 0 : outline.getStrokeWidth() / 2f;
             path.reset();
-            path.moveTo(r.left + lean, r.top);
-            path.lineTo(r.right, r.top);
-            path.lineTo(r.right - lean, r.bottom);
-            path.lineTo(r.left, r.bottom);
+            path.moveTo(r.left + lean + inset, r.top + inset);
+            path.lineTo(r.right - inset, r.top + inset);
+            path.lineTo(r.right - lean - inset, r.bottom - inset);
+            path.lineTo(r.left + inset, r.bottom - inset);
             path.close();
             canvas.drawPath(path, paint);
+            if (outline != null) {
+                canvas.drawPath(path, outline);
+            }
         }
 
         @Override

@@ -861,15 +861,10 @@ public final class CTRNativeLauncherActivity extends Activity {
         badge.setTextSize(17.0f);
         badge.setTypeface(android.graphics.Typeface.DEFAULT,
                 android.graphics.Typeface.BOLD_ITALIC);
-        badge.setPadding(dp(16), dp(6), dp(18), dp(6));
+        badge.setPadding(dp(20), dp(6), dp(22), dp(6));
         badge.getPaint().setShadowLayer(dp(6), 0, 0, 0xCCFFC400);
 
-        android.graphics.drawable.GradientDrawable frame =
-                new android.graphics.drawable.GradientDrawable();
-        frame.setColor(0xB3000000);
-        frame.setCornerRadius(dp(20));
-        frame.setStroke(dp(2), 0xFFFFD700);
-        badge.setBackground(frame);
+        badge.setBackground(CTRUi.slantFrame(0xB3000000, 0xFFFFD700, dp(2), dp(8)));
         return badge;
     }
 
