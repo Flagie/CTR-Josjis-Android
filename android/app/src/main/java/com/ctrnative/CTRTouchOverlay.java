@@ -186,7 +186,7 @@ public class CTRTouchOverlay extends View {
         // The hop only exists as part of the drift mode.
         return josjisDriftFirst(context)
                 && context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                        .getBoolean("josjis_early_hop", false);
+                        .getBoolean("josjis_early_hop", true);
     }
 
     static void setJosjisEarlyHop(Context context, boolean on) {

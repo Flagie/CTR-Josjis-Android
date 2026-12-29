@@ -574,18 +574,16 @@ public final class CTRNativeLauncherActivity extends Activity {
                         "debug_no_feedback", "debug_no_heat", "debug_screenshot" }) {
                     addOptionRow(rows, key);
                 }
-                Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
-                log.setOnClickListener(view -> exportDebugLog());
-                debugLogRow = (View) log.getParent();
                 Button debug = addActionRow(rows, "Josjis debug", josjisDebugLabel());
                 debug.setOnClickListener(view -> {
                     CTRTouchOverlay.setJosjisDebug(this, !CTRTouchOverlay.josjisDebug(this));
                     debug.setText(josjisDebugLabel());
                     updateDebugRows();
                 });
-                Button josjisLog = addActionRow(rows, t("Josjis log", "Log Josjis"),
-                        t("Save", "Simpan"));
-                josjisLog.setOnClickListener(view -> exportDebugLog());
+                // One button: it saves the logs of whatever debugging is on.
+                Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
+                log.setOnClickListener(view -> exportDebugLog());
+                debugLogRow = (View) log.getParent();
                 updateDebugRows();
             }
 
@@ -802,7 +800,8 @@ public final class CTRNativeLauncherActivity extends Activity {
             }
         }
         final int steer = CTRTouchOverlay.josjisSteer(this) == 2 ? View.VISIBLE : View.GONE;
-        debugLogRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        debugLogRow.setVisibility(
+                on || CTRTouchOverlay.josjisDebug(this) ? View.VISIBLE : View.GONE);
         steerSaveRow.setVisibility(steer);
         steerProfileRow.setVisibility(steer);
         // The popup in the game can change it too.
@@ -1481,8 +1480,10 @@ public final class CTRNativeLauncherActivity extends Activity {
                         getContentResolver().openOutputStream(data.getData()))) {
                     final boolean includeShots = settings.get(
                             CTRSteerTuning.option("debug_screenshot")) != 0;
+                    final boolean debugMode =
+                            settings.get(CTRSteerTuning.option("debug_mode")) != 0;
                     File[] files = getAssetDirectory().listFiles(
-                            (dir, name) -> name.equals("debug_gfx.txt")
+                            (dir, name) -> (debugMode && name.equals("debug_gfx.txt"))
                                     || name.equals("ctrds.cfg")
                                     || (includeShots && name.matches("debug_\\d\\d\\.bmp")));
                     if (files == null) {
@@ -1500,7 +1501,7 @@ public final class CTRNativeLauncherActivity extends Activity {
                         zip.closeEntry();
                     }
                     File josjis = getJosjisLog();
-                    if (josjis != null && josjis.isFile()) {
+                    if (josjis != null && josjis.isFile() && CTRTouchOverlay.josjisDebug(this)) {
                         zip.putNextEntry(new ZipEntry(josjis.getName()));
                         try (InputStream in = new FileInputStream(josjis)) {
                             int count;
