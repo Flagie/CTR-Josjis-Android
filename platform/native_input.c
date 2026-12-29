@@ -1448,6 +1448,14 @@ JNIEXPORT jstring JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisState
 	return (*env)->NewStringUTF(env, line);
 }
 
+JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSteer(JNIEnv *env, jclass cls, jint mode)
+{
+	(void)env;
+	(void)cls;
+
+	Josjis_SetSteerMode((int)mode);
+}
+
 // Title screen, mode select and character select.
 JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeOnMainMenu(JNIEnv *env, jclass cls)
 {

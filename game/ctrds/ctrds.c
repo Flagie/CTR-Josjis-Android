@@ -1245,6 +1245,46 @@ void Ctrds_SkyClearColor(int *r, int *g, int *b)
 }
 
 static int s_josjisBoostTier = 0;
+static int s_josjisSteerMode = 0;
+static int s_josjisSteerPct = 100;
+
+void Josjis_SetSteerMode(int mode)
+{
+	__atomic_store_n(&s_josjisSteerMode, mode, __ATOMIC_RELEASE);
+}
+
+// The player's steering, once per game frame. It starts partial and reaches full
+// lock while the side stays held, so a short touch is only a small correction.
+int Josjis_ScaleSteer(int strength)
+{
+	static int heldMs = 0;
+	static int side = 0;
+	const int mode = __atomic_load_n(&s_josjisSteerMode, __ATOMIC_ACQUIRE);
+	const int now = (strength > 0) - (strength < 0);
+	int start, full;
+
+	if (now != side)
+	{
+		side = now;
+		heldMs = 0;
+	}
+
+	s_josjisSteerPct = 100;
+	if (((mode != 1) && (mode != 2)) || (now == 0))
+	{
+		return strength;
+	}
+
+	start = (mode == 1) ? 60 : 50;
+	full = (mode == 1) ? 250 : 400;
+	if (heldMs < full)
+	{
+		s_josjisSteerPct = start + (100 - start) * heldMs / full;
+		heldMs += sdata->gGT->elapsedTimeMS;
+	}
+
+	return strength * s_josjisSteerPct / 100;
+}
 // What happened to the last nos request, for the Josjis log.
 static int s_josjisCount = 0;
 static char s_josjisLast[96] = "-";
@@ -1299,9 +1339,9 @@ void Josjis_Snapshot(char *out, int size)
 
 	d = gGT->drivers[0];
 	snprintf(out, (size_t)size,
-	         "game t=%d race=%d jeda=%d lampu=%d tombol=%x stikX=%d speed=%d reserves=%d fireCap=%d meter=%d state=%d flag=%x boost=[%s]",
+	         "game t=%d race=%d jeda=%d lampu=%d tombol=%x stikX=%d setir=%d speed=%d reserves=%d fireCap=%d meter=%d state=%d flag=%x boost=[%s]",
 	         gGT->timer, Ctrds_InRace(), (gGT->gameMode1 & PAUSE_ALL) != 0, gGT->trafficLightsTimer,
-	         (unsigned)sdata->gGamepads->gamepad[0].buttonsHeldCurrFrame, sdata->gGamepads->gamepad[0].stickLX, d->speedApprox, d->reserves,
+	         (unsigned)sdata->gGamepads->gamepad[0].buttonsHeldCurrFrame, sdata->gGamepads->gamepad[0].stickLX, s_josjisSteerPct, d->speedApprox, d->reserves,
 	         d->fireSpeedCap, d->turbo_MeterRoomLeft, d->kartState, (unsigned)d->actionsFlagSet, s_josjisLast);
 }
 

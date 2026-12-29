@@ -905,6 +905,13 @@ public final class CTRNativeLauncherActivity extends Activity {
             auto.setText(autoDriveLabel());
         });
 
+        Button steer = addActionRow(rows, t("Josjis steering", "Belok Josjis"),
+                josjisSteerLabel());
+        steer.setOnClickListener(view -> {
+            CTRTouchOverlay.setJosjisSteer(this, (CTRTouchOverlay.josjisSteer(this) + 1) % 3);
+            steer.setText(josjisSteerLabel());
+        });
+
         Button pad = addActionRow(rows, t("With gamepad", "Saat gamepad terhubung"), padUiLabel());
         pad.setOnClickListener(view -> {
             CTRTouchOverlay.setMenuButtonWithPad(this,
@@ -917,6 +924,17 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     private String josjisDebugLabel() {
         return CTRTouchOverlay.josjisDebug(this) ? t("On", "Nyala") : t("Off", "Mati");
+    }
+
+    private String josjisSteerLabel() {
+        switch (CTRTouchOverlay.josjisSteer(this)) {
+        case 0:
+            return t("Sharp", "Tajam");
+        case 2:
+            return t("Soft", "Halus");
+        default:
+            return t("Medium", "Sedang");
+        }
     }
 
     private String autoDriveLabel() {

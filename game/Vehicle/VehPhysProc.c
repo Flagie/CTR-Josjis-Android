@@ -1191,6 +1191,10 @@ UseTurnRate:
 
 	// Steer, based on strength, and LeftStickX
 	steerStrength = VehPhysJoystick_GetStrengthAbsolute(scratchValue, steerStrength, ptrgamepad->rwd);
+	if (driver->driverID == 0)
+	{
+		steerStrength = Josjis_ScaleSteer(steerStrength);
+	}
 
 	// no desired steer
 	if (CTR_MipsNegLo(steerStrength) == 0)

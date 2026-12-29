@@ -279,6 +279,20 @@ public class CTRTouchOverlay extends View {
         canvas.drawPath(path, fill);
     }
 
+    // 0 sharp (full lock at once), 1 medium, 2 soft.
+    static int josjisSteer(Context context) {
+        return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .getInt("josjis_steer", 1);
+    }
+
+    static void setJosjisSteer(Context context, int mode) {
+        context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .edit().putInt("josjis_steer", mode).apply();
+    }
+
+    private int steerMode = 1;
+    private int sentSteerMode = -1;
+
     static boolean josjisDebug(Context context) {
         return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
                 .getBoolean("josjis_debug", false);
@@ -321,7 +335,7 @@ public class CTRTouchOverlay extends View {
                 out.write("=== sesi " + new java.util.Date() + " layar=" + getWidth() + "x"
                         + getHeight() + " hp=" + android.os.Build.MANUFACTURER + " "
                         + android.os.Build.MODEL + " android=" + android.os.Build.VERSION.SDK_INT
-                        + " versi=" + appVersion() + "\n");
+                        + " versi=" + appVersion() + " belok=" + steerMode + "\n");
                 logStarted = true;
             }
             out.write(android.os.SystemClock.uptimeMillis() + " " + what + "\n");
@@ -770,6 +784,7 @@ public class CTRTouchOverlay extends View {
         setFocusable(false);
         setClickable(false);
         autoDriveOn = autoDrive(context);
+        steerMode = josjisSteer(context);
         debugOn = josjisDebug(context);
 
         fill.setStyle(Paint.Style.FILL);
@@ -1219,6 +1234,17 @@ public class CTRTouchOverlay extends View {
 
     /** Current state to native, only when it actually changed. */
     private void push() {
+        // The gradual steering lives in the game; it is only on while driving.
+        final int wanted = driving() ? steerMode : 0;
+        if (wanted != sentSteerMode) {
+            try {
+                CTRNativeActivity.nativeJosjisSteer(wanted);
+                sentSteerMode = wanted;
+            } catch (UnsatisfiedLinkError e) {
+                // Native not loaded yet; the next push tries again.
+            }
+        }
+
         int mask = ALL_RELEASED;
 
         for (Btn b : buttons) {
