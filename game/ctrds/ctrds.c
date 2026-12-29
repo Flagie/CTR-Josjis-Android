@@ -1286,9 +1286,17 @@ void Josjis_SetSteerMode(int mode)
 	__atomic_store_n(&s_josjisSteerMode, mode, __ATOMIC_RELEASE);
 }
 
+// How far the held finger has slid: 100 is the normal turn, 0 is straight.
+static int s_josjisSlide = 100;
+
+void Josjis_SetSlide(int pct)
+{
+	__atomic_store_n(&s_josjisSlide, pct, __ATOMIC_RELEASE);
+}
+
 // The player's steering, once per game frame. It starts partial and reaches full
 // lock while the side stays held, so a short touch is only a small correction.
-int Josjis_ScaleSteer(int strength)
+static int josjisRampSteer(int strength)
 {
 	static int heldMs = 0;
 	static int side = 0;
@@ -1336,6 +1344,11 @@ int Josjis_ScaleSteer(int strength)
 	}
 
 	return strength * s_josjisSteerPct / 100;
+}
+
+int Josjis_ScaleSteer(int strength)
+{
+	return josjisRampSteer(strength) * __atomic_load_n(&s_josjisSlide, __ATOMIC_ACQUIRE) / 100;
 }
 // What happened to the last nos request, for the Josjis log.
 static int s_josjisCount = 0;

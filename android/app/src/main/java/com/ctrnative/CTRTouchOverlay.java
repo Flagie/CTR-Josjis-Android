@@ -127,9 +127,22 @@ public class CTRTouchOverlay extends View {
     // Where each finger is, which after a slide can differ from steerDir.
     private int steerHalf;         // -1 left half, +1 right half
     private int tapHalf;
-    private float slideFrom = Float.NaN;  // furthest point reached this way
-    // Share of the screen width to slide back before the turn flips.
-    private static final float SLIDE_TURN = 0.08f;
+    // The held finger works like a slider: full lock one way, easing through
+    // straight to full lock the other way as it slides.
+    private float slidePos;
+    private float slideLast = Float.NaN;
+    private int slidePct = 100;    // how hard to turn, 0 to 100
+    private int sentSlidePct = 100;
+    // Shares of the screen width: from straight to full lock, and the slack
+    // at each end so a resting thumb does not ease off.
+    private static final float SLIDE_HALF = 0.07f;
+    private static final float SLIDE_SLACK = 0.015f;
+
+    private void resetSlide(float x) {
+        slidePos = steerDir * getWidth() * (SLIDE_HALF + SLIDE_SLACK);
+        slideLast = x;
+        slidePct = 100;
+    }
     // Both halves touched almost at once is a hop, not steering or a tap.
     private static final long JUMP_GAP_MS = 80;
     private static final long JUMP_HOLD_MS = 120;
@@ -186,7 +199,7 @@ public class CTRTouchOverlay extends View {
                 steerId = id;
                 steerDir = side;
                 steerHalf = side;
-                slideFrom = x;
+                resetSlide(x);
                 steerDownAt = android.os.SystemClock.uptimeMillis();
                 chargeFrom = steerDownAt;
                 debugEvent("tahan " + (side < 0 ? "kiri" : "kanan"));
@@ -224,20 +237,26 @@ public class CTRTouchOverlay extends View {
         }
         final float x = event.getX(index);
         steerHalf = x < getWidth() * 0.5f ? -1 : 1;
-        if (Float.isNaN(slideFrom) || (x - slideFrom) * steerDir > 0) {
-            slideFrom = x;
+        if (Float.isNaN(slideLast)) {
+            slideLast = x;
             return;
         }
-        if ((slideFrom - x) * steerDir < getWidth() * SLIDE_TURN) {
-            return;
+        final float half = getWidth() * SLIDE_HALF;
+        final float end = half + getWidth() * SLIDE_SLACK;
+        slidePos = Math.max(-end, Math.min(end, slidePos + x - slideLast));
+        slideLast = x;
+
+        final float amount = Math.max(-1f, Math.min(1f, slidePos / half));
+        // A little past straight before the side changes, so it cannot flicker.
+        if (amount * steerDir < -0.15f) {
+            steerDir = -steerDir;
+            chargeFrom = android.os.SystemClock.uptimeMillis();
+            nitro = 0;
+            drifting = false; // R1 is let go, so the next tap can drift this way
+            debugEvent("geser belok " + (steerDir < 0 ? "kiri" : "kanan"));
+            buzz(getContext());
         }
-        steerDir = -steerDir;
-        slideFrom = x;
-        chargeFrom = android.os.SystemClock.uptimeMillis();
-        nitro = 0;
-        drifting = false; // R1 is let go, so the next tap can drift this way
-        debugEvent("geser belok " + (steerDir < 0 ? "kiri" : "kanan"));
-        buzz(getContext());
+        slidePct = Math.round(Math.max(0f, amount * steerDir) * 100f);
     }
 
     private static final long TAKE_OVER_MS = 250;
@@ -254,7 +273,7 @@ public class CTRTouchOverlay extends View {
         chargeFrom = android.os.SystemClock.uptimeMillis();
         steerDir = tapHalf;
         steerHalf = tapHalf;
-        slideFrom = Float.NaN;
+        resetSlide(Float.NaN);
         tapId = -1;
         nitro = 0;
         drifting = false;
@@ -331,7 +350,7 @@ public class CTRTouchOverlay extends View {
             chargeFrom = android.os.SystemClock.uptimeMillis();
             steerDir = tapHalf;
             steerHalf = tapHalf;
-            slideFrom = Float.NaN;
+            resetSlide(Float.NaN);
             tapId = -1;
             nitro = 0;
             drifting = false;
@@ -1532,6 +1551,16 @@ public class CTRTouchOverlay extends View {
             try {
                 CTRNativeActivity.nativeJosjisSteer(wanted);
                 sentSteerMode = wanted;
+            } catch (UnsatisfiedLinkError e) {
+                // Native not loaded yet; the next push tries again.
+            }
+        }
+
+        final int slide = driving() && steerId >= 0 ? slidePct : 100;
+        if (slide != sentSlidePct) {
+            try {
+                CTRNativeActivity.nativeJosjisSlide(slide);
+                sentSlidePct = slide;
             } catch (UnsatisfiedLinkError e) {
                 // Native not loaded yet; the next push tries again.
             }

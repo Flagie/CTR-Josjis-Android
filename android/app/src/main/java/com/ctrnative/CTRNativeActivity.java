@@ -575,6 +575,7 @@ public class CTRNativeActivity extends SDLActivity {
     public static native void nativeJosjisBoost(int tier);
     public static native String nativeJosjisState();
     public static native void nativeJosjisSteer(int mode);
+    public static native void nativeJosjisSlide(int pct);
     public static native void nativeJosjisAntiSwing(int on);
     public static native int nativeJosjisItem();
 

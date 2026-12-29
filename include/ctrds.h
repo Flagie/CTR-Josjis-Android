@@ -445,6 +445,7 @@ void Josjis_RequestBoost(int tier);
 void Josjis_ApplyBoost(void);
 // Gradual steering for Josjis Movement: 0 off (full lock at once), 1 medium, 2 soft.
 void Josjis_SetSteerMode(int mode);
+void Josjis_SetSlide(int pct);
 void Josjis_SetSteerValues(int turn, int drift);
 int Josjis_ScaleSteer(int strength);
 void Josjis_SetAntiSwing(int on);

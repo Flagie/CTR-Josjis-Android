@@ -1456,6 +1456,14 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSteerVal
 	Josjis_SetSteerValues((int)turn, (int)drift);
 }
 
+JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSlide(JNIEnv *env, jclass cls, jint pct)
+{
+	(void)env;
+	(void)cls;
+
+	Josjis_SetSlide((int)pct);
+}
+
 JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSteer(JNIEnv *env, jclass cls, jint mode)
 {
 	(void)env;
