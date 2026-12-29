@@ -124,6 +124,12 @@ public class CTRTouchOverlay extends View {
     private int steerId = -1;
     private int steerDir;          // -1 left, +1 right
     private int tapId = -1;        // finger on the other half
+    // Where each finger is, which after a slide can differ from steerDir.
+    private int steerHalf;         // -1 left half, +1 right half
+    private int tapHalf;
+    private float slideFrom = Float.NaN;  // furthest point reached this way
+    // Share of the screen width to slide back before the turn flips.
+    private static final float SLIDE_TURN = 0.08f;
     // Both halves touched almost at once is a hop, not steering or a tap.
     private static final long JUMP_GAP_MS = 80;
     private static final long JUMP_HOLD_MS = 120;
@@ -152,7 +158,7 @@ public class CTRTouchOverlay extends View {
 
     static boolean josjisDriftFirst(Context context) {
         return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                .getBoolean("josjis_drift_first", false);
+                .getBoolean("josjis_drift_first", true);
     }
 
     static void setJosjisDriftFirst(Context context, boolean on) {
@@ -179,12 +185,14 @@ public class CTRTouchOverlay extends View {
             if (steerId < 0) {
                 steerId = id;
                 steerDir = side;
+                steerHalf = side;
+                slideFrom = x;
                 steerDownAt = android.os.SystemClock.uptimeMillis();
                 chargeFrom = steerDownAt;
                 debugEvent("tahan " + (side < 0 ? "kiri" : "kanan"));
                 return;
             }
-            if (tapId < 0 && side != steerDir) {
+            if (tapId < 0 && side != steerHalf) {
                 final long now = android.os.SystemClock.uptimeMillis();
                 if (nitro == 0 && now - steerDownAt < JUMP_GAP_MS) {
                     jump(id, now);
@@ -193,6 +201,7 @@ public class CTRTouchOverlay extends View {
                 // The nos fires when this finger lifts. If the steering finger
                 // lifts first, this was a change of direction instead.
                 tapId = id;
+                tapHalf = side;
                 tapDownAt = now;
                 if (nitro >= 4) {
                     // From the fifth press on (four nos used): a short tap only keeps the turn,
@@ -204,6 +213,30 @@ public class CTRTouchOverlay extends View {
                 return;
             }
         }
+        buzz(getContext());
+    }
+
+    /** Sliding the held steering finger back the other way turns the other way. */
+    private void slideSteer(MotionEvent event) {
+        final int index = steerId < 0 ? -1 : event.findPointerIndex(steerId);
+        if (index < 0 || !driving()) {
+            return;
+        }
+        final float x = event.getX(index);
+        steerHalf = x < getWidth() * 0.5f ? -1 : 1;
+        if (Float.isNaN(slideFrom) || (x - slideFrom) * steerDir > 0) {
+            slideFrom = x;
+            return;
+        }
+        if ((slideFrom - x) * steerDir < getWidth() * SLIDE_TURN) {
+            return;
+        }
+        steerDir = -steerDir;
+        slideFrom = x;
+        chargeFrom = android.os.SystemClock.uptimeMillis();
+        nitro = 0;
+        drifting = false; // R1 is let go, so the next tap can drift this way
+        debugEvent("geser belok " + (steerDir < 0 ? "kiri" : "kanan"));
         buzz(getContext());
     }
 
@@ -219,7 +252,9 @@ public class CTRTouchOverlay extends View {
         spentIds.add(steerId);
         steerId = id;
         chargeFrom = android.os.SystemClock.uptimeMillis();
-        steerDir = -steerDir;
+        steerDir = tapHalf;
+        steerHalf = tapHalf;
+        slideFrom = Float.NaN;
         tapId = -1;
         nitro = 0;
         drifting = false;
@@ -294,7 +329,9 @@ public class CTRTouchOverlay extends View {
             // The other finger is still down: it takes over the steering.
             steerId = tapId;
             chargeFrom = android.os.SystemClock.uptimeMillis();
-            steerDir = -steerDir;
+            steerDir = tapHalf;
+            steerHalf = tapHalf;
+            slideFrom = Float.NaN;
             tapId = -1;
             nitro = 0;
             drifting = false;
@@ -1327,6 +1364,7 @@ public class CTRTouchOverlay extends View {
                     claim(id, event.getX(i), event.getY(i));
                 }
             }
+            slideSteer(event);
             updateSlide(event);
             break;
         }
