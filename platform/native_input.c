@@ -1472,6 +1472,14 @@ JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisItem(JNI
 	return Josjis_HeldItem();
 }
 
+JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSkillIcons(JNIEnv *env, jclass cls, jint left, jint right)
+{
+	(void)env;
+	(void)cls;
+
+	Josjis_SetSkillIcons((int)left, (int)right);
+}
+
 JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisMeter(JNIEnv *env, jclass cls, jint elapsedMs)
 {
 	(void)env;

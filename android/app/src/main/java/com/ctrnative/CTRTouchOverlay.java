@@ -337,6 +337,7 @@ public class CTRTouchOverlay extends View {
     private final Runnable itemPoll = new Runnable() {
         @Override
         public void run() {
+            sendSkillPositions();
             if (driving()) {
                 int now = NO_ITEM;
                 try {
@@ -353,6 +354,23 @@ public class CTRTouchOverlay extends View {
             postDelayed(this, 120);
         }
     };
+
+    /** Where the game should draw the item icon; zero when not driving. */
+    private void sendSkillPositions() {
+        final boolean on = driving() && getWidth() > 0 && getHeight() > 0;
+        try {
+            CTRNativeActivity.nativeJosjisSkillIcons(
+                    on ? packed(skillLeft) : 0, on ? packed(skillRight) : 0);
+        } catch (UnsatisfiedLinkError e) {
+            // Native not loaded yet.
+        }
+    }
+
+    private int packed(android.graphics.RectF box) {
+        final int x = Math.round(box.centerX() * 1000 / getWidth());
+        final int y = Math.round(box.centerY() * 1000 / getHeight());
+        return (x << 16) | y;
+    }
 
     private void drawDriving(Canvas canvas) {
         if (hasItem()) {
@@ -376,12 +394,15 @@ public class CTRTouchOverlay extends View {
         final float stroke = ring.getStrokeWidth();
         final float textSize = label.getTextSize();
 
+        // With an item the middle stays clear: the game draws its icon there.
         fill.setColor(Color.WHITE);
         fill.setShader(new android.graphics.RadialGradient(cx, cy - r * 0.4f, r * 1.5f,
                 down ? Color.argb(235, 255, 190, 90) : Color.argb(150, 70, 66, 90),
                 down ? Color.argb(235, 220, 90, 10) : Color.argb(170, 16, 14, 24),
                 android.graphics.Shader.TileMode.CLAMP));
-        canvas.drawCircle(cx, cy, r, fill);
+        if (empty || down) {
+            canvas.drawCircle(cx, cy, r, fill);
+        }
         fill.setShader(null);
 
         ring.setStrokeWidth(stroke * 3f);
@@ -396,19 +417,6 @@ public class CTRTouchOverlay extends View {
             label.setColor(Color.argb(150, 255, 255, 255));
             label.setTextSize(r * 0.34f);
             drawCentered(canvas, "SKILL", cx, cy);
-        } else {
-            label.setColor(Color.WHITE);
-            label.setTextSize(r * 0.82f);
-            drawCentered(canvas, itemIcon(id), cx, cy - r * 0.12f);
-            label.setTextSize(r * 0.24f);
-            drawCentered(canvas, itemName(id), cx, cy + r * 0.56f);
-        }
-        if ((id == 0xa || id == 0xb) && count > 0) {
-            fill.setColor(Color.rgb(255, 150, 60));
-            canvas.drawCircle(cx + r * 0.72f, cy - r * 0.72f, r * 0.28f, fill);
-            label.setColor(Color.BLACK);
-            label.setTextSize(r * 0.3f);
-            drawCentered(canvas, "x" + count, cx + r * 0.72f, cy - r * 0.72f);
         }
 
         label.setColor(Color.WHITE);

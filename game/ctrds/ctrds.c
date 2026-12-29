@@ -87,8 +87,8 @@ struct CtrdsLayout g_ctrds = {
     .crt = 0,
     .dither = 0,
     .swapFaceButtons = 0,
-    .josjisTurn = 90,
-    .josjisDrift = 50,
+    .josjisTurn = 95,
+    .josjisDrift = 75,
     .touchControls = 0,
     .skipAv = 0,
     .primReject = 1,
@@ -928,8 +928,8 @@ void Ctrds_DrawFps(struct GameTracker *gGT)
 		return;
 	}
 
-	// Top left, beside the first driver portrait.
-	DecalFont_DrawLineOT(s_text, 70, 68, FONT_SMALL, WHITE,
+	// Top left, between the race time and the first driver portrait.
+	DecalFont_DrawLineOT(s_text, 6, 47, FONT_SMALL, WHITE,
 	    gGT->pushBuffer_UI.ptrOT);
 }
 
@@ -1392,6 +1392,22 @@ void Josjis_Snapshot(char *out, int size)
 }
 
 // What the player holds, for the skill buttons: count << 8 | item id.
+// Centres of the two SKILL buttons in thousandths of the screen, packed as
+// x << 16 | y. Zero means the game keeps its own item box.
+static int s_josjisSkillLeft = 0;
+static int s_josjisSkillRight = 0;
+
+void Josjis_SetSkillIcons(int left, int right)
+{
+	__atomic_store_n(&s_josjisSkillLeft, left, __ATOMIC_RELEASE);
+	__atomic_store_n(&s_josjisSkillRight, right, __ATOMIC_RELEASE);
+}
+
+int Josjis_SkillPos(int side)
+{
+	return __atomic_load_n(side ? &s_josjisSkillRight : &s_josjisSkillLeft, __ATOMIC_ACQUIRE);
+}
+
 int Josjis_HeldItem(void)
 {
 	const struct GameTracker *gGT = (sdata != NULL) ? sdata->gGT : NULL;

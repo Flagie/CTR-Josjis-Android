@@ -752,6 +752,7 @@ void UI_BattleDrawHeadArrows(struct Driver *player);
 void UI_TrackerSelf(struct Driver *d);
 void UI_DrawLapCount(s16 posX, int posY, int unusedScale, struct Driver *d);
 void UI_Weapon_DrawSelf(s16 posX, s16 posY, s16 scale, struct Driver *d);
+void Josjis_DrawSkillIcons(struct Driver *d);
 void UI_Weapon_DrawBG(s16 posX, s16 posY, s16 scale, struct Driver *d);
 void UI_WeaponBG_AnimateShine(void);
 void UI_WeaponBG_DrawShine(struct Icon *icon, s16 posX, s16 posY, struct PrimMem *primMem, uint32_t *ot, char transparency, s16 angleX, s16 angleY,

@@ -63,6 +63,59 @@ static const u32 UI_WEAPON_BG_SHINE_COLOR = 0xff0000u;
 
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x800507e0-0x80050af8.
 // Draw weapon and wumpa fruit in HUD
+// Josjis Movement: the held item's own icon, drawn on both SKILL buttons.
+void Josjis_DrawSkillIcons(struct Driver *d)
+{
+	struct GameTracker *gGT = sdata->gGT;
+	int itemID = d->heldItemID;
+	int iconID;
+	int side;
+
+	if (itemID == UI_WEAPON_ITEM_NONE)
+	{
+		return;
+	}
+
+	if (itemID == UI_WEAPON_ITEM_ROULETTE)
+	{
+		// Spins from the frame counter, so both buttons match.
+		iconID = (int)((gGT->timer >> 1) % UI_WEAPON_ROULETTE_RACING_COUNT) + UI_WEAPON_ICON_BASE;
+	}
+	else
+	{
+		iconID = itemID + UI_WEAPON_ICON_BASE;
+
+		if ((itemID == UI_WEAPON_ITEM_MASK) && (((UI_WEAPON_MASK_GOOD_CHARACTER_BITS >> data.characterIDs[d->driverID]) & 1) == 0))
+		{
+			iconID = UI_WEAPON_MASK_UKA_ICON;
+		}
+		if ((d->numWumpas >= DRIVER_WUMPA_JUICED_COUNT) && (((u32)(itemID - UI_WEAPON_ITEM_TNT) < 2) || (itemID == UI_WEAPON_ITEM_SHIELD)))
+		{
+			iconID = itemID + UI_WEAPON_JUICED_ICON_BASE;
+		}
+		if ((d->noItemTimer != 0) && ((gGT->timer & 1) == 0))
+		{
+			return;
+		}
+	}
+
+	for (side = 0; side < 2; side++)
+	{
+		const int pos = Josjis_SkillPos(side);
+		// The icon is placed by its top left corner.
+		const int x = ((pos >> 16) * SCREEN_WIDTH) / 1000 - 26;
+		const int y = ((pos & 0xffff) * 216) / 1000 - 16;
+
+		DecalHUD_DrawWeapon(gGT->ptrIcons[iconID], x, y, &gGT->backBuffer->primMem, gGT->pushBuffer_UI.ptrOT, TRANS_50_DECAL, 0x1000, 1);
+
+		if ((itemID != UI_WEAPON_ITEM_ROULETTE) && (d->numHeldItems != 0))
+		{
+			sdata->s_spacebar[0] = d->numHeldItems + '0';
+			DecalFont_DrawLine(sdata->s_spacebar, x, y, UI_WEAPON_QUANTITY_FONT, UI_WEAPON_QUANTITY_FLAGS);
+		}
+	}
+}
+
 void UI_Weapon_DrawSelf(s16 posX, s16 posY, s16 scale, struct Driver *d)
 
 {

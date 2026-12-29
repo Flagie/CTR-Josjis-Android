@@ -1111,7 +1111,7 @@ public final class CTRNativeLauncherActivity extends Activity {
     }
 
     /** Josjis Movement ships off; switched off once on installs that had it on. */
-    /** Once: the old 75/40 steering default becomes 90/50; other values stay. */
+    /** Once: the old 75/40 steering default becomes 95/75; other values stay. */
     private void applySteerDefault() {
         android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
         if (prefs.getBoolean("steer_9050", false)) {
@@ -1120,8 +1120,8 @@ public final class CTRNativeLauncherActivity extends Activity {
         CTRDSSettings.Option turn = CTRSteerTuning.option("josjis_turn");
         CTRDSSettings.Option drift = CTRSteerTuning.option("josjis_drift");
         if (settings.get(turn) == 75 && settings.get(drift) == 40) {
-            settings.set(turn, 90);
-            settings.set(drift, 50);
+            settings.set(turn, 95);
+            settings.set(drift, 75);
             if (!settings.save()) {
                 return; // try again next start
             }
