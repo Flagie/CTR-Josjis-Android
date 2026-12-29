@@ -928,7 +928,8 @@ void Ctrds_DrawFps(struct GameTracker *gGT)
 		return;
 	}
 
-	DecalFont_DrawLineOT(s_text, (s16)(SCREEN_WIDTH / 2), (s16)(CTRDS_GAME_HEIGHT - 12), FONT_SMALL, JUSTIFY_CENTER | WHITE,
+	// Top left, beside the first driver portrait.
+	DecalFont_DrawLineOT(s_text, 70, 68, FONT_SMALL, WHITE,
 	    gGT->pushBuffer_UI.ptrOT);
 }
 
@@ -1399,6 +1400,41 @@ int Josjis_HeldItem(void)
 		return HELD_ITEM_NONE;
 
 	return ((int)gGT->drivers[0]->numHeldItems << 8) | gGT->drivers[0]->heldItemID;
+}
+
+// Josjis nos pressure, shown on the built-in turbo bar. Same time as
+// NOS_CHARGE_MS in CTRTouchOverlay.
+#define JOSJIS_CHARGE_MS 700
+static int s_josjisMeterStart = -1;
+
+void Josjis_SetMeter(int elapsedMs)
+{
+	const int start = (elapsedMs < 0) ? -1 : (int)((SDL_GetTicks() - (uint64_t)elapsedMs) & 0x7fffffff);
+
+	__atomic_store_n(&s_josjisMeterStart, start, __ATOMIC_RELEASE);
+}
+
+// 0..1000 while the pressure meter is running, -1 when it is not.
+int Josjis_MeterPermille(void)
+{
+	const int start = __atomic_load_n(&s_josjisMeterStart, __ATOMIC_ACQUIRE);
+	int elapsed;
+
+	if (start < 0)
+		return -1;
+
+	elapsed = (int)((SDL_GetTicks() - (uint64_t)start) & 0x7fffffff);
+	return (elapsed >= JOSJIS_CHARGE_MS) ? 1000 : elapsed * 1000 / JOSJIS_CHARGE_MS;
+}
+
+int Josjis_OnGround(void)
+{
+	const struct GameTracker *gGT = (sdata != NULL) ? sdata->gGT : NULL;
+
+	if ((gGT == NULL) || (gGT->gameMode1 & LOADING) || (gGT->drivers[0] == NULL))
+		return 0;
+
+	return (gGT->drivers[0]->actionsFlagSet & ACTION_TOUCH_GROUND) != 0;
 }
 
 int Ctrds_InRace(void)

@@ -300,6 +300,15 @@ void UI_DrawSlideMeter(s16 posX, s16 posY, struct Driver *driver)
 		meterLength = barWidth - (currentRoomRemaining / maxRoom);
 	}
 
+#ifdef CTR_NATIVE
+	// Outside a drift the bar shows the Josjis nos pressure.
+	const int josjis = ((driver == gGT->drivers[0]) && (driver->turbo_MeterRoomLeft == 0)) ? Josjis_MeterPermille() : -1;
+	if (josjis >= 0)
+	{
+		meterLength = barWidth * josjis / 1000;
+	}
+#endif
+
 	RECT box;
 	s16 topX = posX - barWidth;
 	s16 topY = posY - barHeight;
@@ -317,6 +326,14 @@ void UI_DrawSlideMeter(s16 posX, s16 posY, struct Driver *driver)
 	{
 		colorCode = MakeColorCode(UI_SLIDE_METER_WAIT_R, UI_SLIDE_METER_WAIT_G, UI_SLIDE_METER_WAIT_B, primCode);
 	}
+
+#ifdef CTR_NATIVE
+	if (josjis >= 0)
+	{
+		colorCode = (josjis < 1000) ? MakeColorCode(UI_SLIDE_METER_WAIT_R, UI_SLIDE_METER_WAIT_G, UI_SLIDE_METER_WAIT_B, primCode)
+		                            : MakeColorCode(UI_SLIDE_METER_READY_R, UI_SLIDE_METER_READY_G, UI_SLIDE_METER_READY_B, primCode);
+	}
+#endif
 
 	for (int i = 0; i < UI_SLIDE_METER_PRIM_COUNT; i++)
 	{

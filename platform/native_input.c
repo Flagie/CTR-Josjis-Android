@@ -1472,6 +1472,22 @@ JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisItem(JNI
 	return Josjis_HeldItem();
 }
 
+JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisMeter(JNIEnv *env, jclass cls, jint elapsedMs)
+{
+	(void)env;
+	(void)cls;
+
+	Josjis_SetMeter((int)elapsedMs);
+}
+
+JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisOnGround(JNIEnv *env, jclass cls)
+{
+	(void)env;
+	(void)cls;
+
+	return Josjis_OnGround();
+}
+
 JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisAntiSwing(JNIEnv *env, jclass cls, jint on)
 {
 	(void)env;

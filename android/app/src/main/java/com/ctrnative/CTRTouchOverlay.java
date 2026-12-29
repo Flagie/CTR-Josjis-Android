@@ -130,10 +130,15 @@ public class CTRTouchOverlay extends View {
     private long steerDownAt = 0;
     private long jumpUntil = 0;
     private int nitro;             // taps in this steering hold: 1 small, 2 medium, 3 big
-    // Minimum gap between two nos. Kept across releases, so lifting and holding
-    // again cannot be used to skip the wait.
-    private static final long NOS_GAP_MS = 500;
-    private long lastNosAt = 0;
+    // Every nos needs the pressure meter to fill first. A tap before it is
+    // full empties it again, so spamming never gets anything.
+    private static final long NOS_CHARGE_MS = 700;
+    private long chargeFrom = 0;
+
+    private float nosCharge() {
+        final long held = android.os.SystemClock.uptimeMillis() - chargeFrom;
+        return Math.min(1f, held / (float) NOS_CHARGE_MS);
+    }
     // Fingers that lost the steering but are still on the glass: they do nothing
     // until lifted, so ACTION_MOVE cannot claim them again as a nitro tap.
     private final java.util.HashSet<Integer> spentIds = new java.util.HashSet<>();
@@ -163,9 +168,9 @@ public class CTRTouchOverlay extends View {
     }
 
     private void claimDriving(int id, float x, float y) {
-        if (skillLeftId < 0 && skillLeft.contains(x, y)) {
+        if (hasItem() && skillLeftId < 0 && skillLeft.contains(x, y)) {
             skillLeftId = id;
-        } else if (skillRightId < 0 && skillRight.contains(x, y)) {
+        } else if (hasItem() && skillRightId < 0 && skillRight.contains(x, y)) {
             skillRightId = id;
         } else if (brakeId < 0 && brakeBar.contains(x, y)) {
             brakeId = id;
@@ -177,6 +182,7 @@ public class CTRTouchOverlay extends View {
                 steerId = id;
                 steerDir = side;
                 steerDownAt = android.os.SystemClock.uptimeMillis();
+                chargeFrom = steerDownAt;
                 debugEvent("tahan " + (side < 0 ? "kiri" : "kanan"));
                 return;
             }
@@ -186,27 +192,43 @@ public class CTRTouchOverlay extends View {
                     jump(id, now);
                     return;
                 }
-                if (nitro >= 3) {
-                    // Fourth press: this side takes over the steering at once,
-                    // even if the old finger has not been lifted.
-                    spentIds.add(steerId);
-                    steerId = id;
-                    steerDir = side;
-                    nitro = 0;
-                    drifting = false;
-                    debugEvent("pindah belok " + (side < 0 ? "kiri" : "kanan"));
-                    buzz(getContext());
-                    return;
-                }
                 // The nos fires when this finger lifts. If the steering finger
                 // lifts first, this was a change of direction instead.
                 tapId = id;
+                tapDownAt = now;
+                if (nitro >= 4) {
+                    // From the fifth press on (four nos used): a short tap only keeps the turn,
+                    // holding it takes over the steering.
+                    postDelayed(() -> takeOver(id), TAKE_OVER_MS + 10);
+                }
             } else {
                 debugEvent("sentuhan diabaikan");
                 return;
             }
         }
         buzz(getContext());
+    }
+
+    private static final long TAKE_OVER_MS = 250;
+    private long tapDownAt = 0;
+
+    /** The tap finger was held after the fourth nos: steer to its side. */
+    private void takeOver(int id) {
+        if (tapId != id || steerId < 0 || nitro < 4
+                || android.os.SystemClock.uptimeMillis() - tapDownAt < TAKE_OVER_MS) {
+            return;
+        }
+        spentIds.add(steerId);
+        steerId = id;
+        chargeFrom = android.os.SystemClock.uptimeMillis();
+        steerDir = -steerDir;
+        tapId = -1;
+        nitro = 0;
+        drifting = false;
+        debugEvent("pindah belok " + (steerDir < 0 ? "kiri" : "kanan"));
+        buzz(getContext());
+        push();
+        invalidate();
     }
 
     /** Hop: both fingers do nothing more until lifted, and R1 is pulsed. */
@@ -228,16 +250,33 @@ public class CTRTouchOverlay extends View {
             debugEvent("ngepot");
             return;
         }
+        if (nitro >= 4) {
+            // Four nos per steering hold; more taps only keep the turn.
+            debugEvent("nos habis");
+            return;
+        }
+        try {
+            if (CTRNativeActivity.nativeJosjisOnGround() == 0) {
+                // No nos in mid-air, and the tier is not used up.
+                debugEvent("nos ditolak: di udara");
+                return;
+            }
+        } catch (UnsatisfiedLinkError e) {
+            return;
+        }
         final long now = android.os.SystemClock.uptimeMillis();
-        if (now - lastNosAt < NOS_GAP_MS) {
-            // Too soon: no nos, and the tier is not used up.
+        if (nosCharge() < 1f) {
+            // Too soon: no nos, the tier is kept, the meter starts over.
+            chargeFrom = now;
+            invalidate();
             debugEvent("nos terlalu cepat");
             return;
         }
-        lastNosAt = now;
+        chargeFrom = now;
+        invalidate();
         nitro++;
         try {
-            CTRNativeActivity.nativeJosjisBoost(nitro);
+            CTRNativeActivity.nativeJosjisBoost(Math.min(nitro, 3)); // 4th = big again
         } catch (UnsatisfiedLinkError e) {
             // Native not loaded yet.
         }
@@ -256,6 +295,7 @@ public class CTRTouchOverlay extends View {
         if (id >= 0 && id == steerId && tapId >= 0) {
             // The other finger is still down: it takes over the steering.
             steerId = tapId;
+            chargeFrom = android.os.SystemClock.uptimeMillis();
             steerDir = -steerDir;
             tapId = -1;
             nitro = 0;
@@ -288,6 +328,11 @@ public class CTRTouchOverlay extends View {
     private static final int NO_ITEM = 0xf;
     private int heldItem = NO_ITEM;
 
+    /** True while the item box holds (or is rolling) something. */
+    private boolean hasItem() {
+        return (heldItem & 0xff) != NO_ITEM;
+    }
+
     // What the skill buttons show follows the item box.
     private final Runnable itemPoll = new Runnable() {
         @Override
@@ -310,8 +355,10 @@ public class CTRTouchOverlay extends View {
     };
 
     private void drawDriving(Canvas canvas) {
-        drawSkill(canvas, skillLeft, skillLeftId >= 0);
-        drawSkill(canvas, skillRight, skillRightId >= 0);
+        if (hasItem()) {
+            drawSkill(canvas, skillLeft, skillLeftId >= 0);
+            drawSkill(canvas, skillRight, skillRightId >= 0);
+        }
         drawPlate(canvas, brakeBar, "REM", Color.rgb(235, 60, 50), brakeId >= 0);
         drawPlate(canvas, pauseBox, "START", Color.rgb(255, 150, 60), pauseId >= 0);
         drawSide(canvas, -1);
@@ -722,33 +769,6 @@ public class CTRTouchOverlay extends View {
         return out.length() == 0 ? "-" : out.toString().trim();
     }
 
-    private void drawDebug(Canvas canvas) {
-        final float size = getHeight() * 0.030f;
-        final float x = getWidth() * 0.20f;
-        float y = getHeight() * 0.24f;
-
-        final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-        text.setTextSize(size);
-        text.setColor(Color.WHITE);
-        text.setTypeface(android.graphics.Typeface.MONOSPACE);
-        text.setShadowLayer(3f, 0f, 0f, Color.BLACK);
-
-        final Paint back = new Paint();
-        back.setColor(Color.argb(140, 0, 0, 0));
-        canvas.drawRect(x - size * 0.5f, y - size * 1.2f, x + size * 24f,
-                y + size * 1.25f * (DEBUG_LINES + 2), back);
-
-        canvas.drawText("JOSJIS balap=" + (racing ? "ya" : "tidak")
-                + " belok=" + (steerId < 0 ? "-" : steerDir < 0 ? "kiri" : "kanan")
-                + " nos=" + nitro, x, y, text);
-        y += size * 1.25f;
-        canvas.drawText("kirim: " + pressed(lastMask), x, y, text);
-        for (String line : debugLog) {
-            y += size * 1.25f;
-            canvas.drawText(line, x, y, text);
-        }
-    }
-
     private boolean autoDriveOn = false;
     private boolean racing = false;
 
@@ -1118,7 +1138,6 @@ public class CTRTouchOverlay extends View {
         if (driving()) {
             drawDriving(canvas);
             if (debugOn) {
-                drawDebug(canvas);
                 drawMarks(canvas);
             }
             return;
@@ -1472,6 +1491,16 @@ public class CTRTouchOverlay extends View {
             } catch (UnsatisfiedLinkError e) {
                 // Native not loaded yet; the next push tries again.
             }
+        }
+
+        // The pressure meter is the game's own turbo bar.
+        try {
+            CTRNativeActivity.nativeJosjisMeter(driving() && steerId >= 0 && nitro < 4
+                    ? (int) Math.min(NOS_CHARGE_MS,
+                            android.os.SystemClock.uptimeMillis() - chargeFrom)
+                    : -1);
+        } catch (UnsatisfiedLinkError e) {
+            // Native not loaded yet.
         }
 
         int mask = ALL_RELEASED;

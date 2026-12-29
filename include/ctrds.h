@@ -450,6 +450,9 @@ int Josjis_ScaleSteer(int strength);
 void Josjis_SetAntiSwing(int on);
 int Josjis_AntiSwing(void);
 int Josjis_HeldItem(void);
+int Josjis_OnGround(void);
+void Josjis_SetMeter(int elapsedMs);
+int Josjis_MeterPermille(void);
 void Josjis_Snapshot(char *out, int size);
 
 // The colour a frame starts from; see the note on the definition.
