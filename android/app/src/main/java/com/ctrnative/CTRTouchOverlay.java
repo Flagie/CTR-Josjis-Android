@@ -173,21 +173,9 @@ public class CTRTouchOverlay extends View {
                     buzz(getContext());
                     return;
                 }
+                // The nos fires when this finger lifts. If the steering finger
+                // lifts first, this was a change of direction instead.
                 tapId = id;
-                final long now = android.os.SystemClock.uptimeMillis();
-                if (now - lastNosAt < NOS_GAP_MS) {
-                    // Too soon: no nos, and the tier is not used up.
-                    debugEvent("nos terlalu cepat");
-                    return;
-                }
-                lastNosAt = now;
-                nitro++;
-                try {
-                    CTRNativeActivity.nativeJosjisBoost(nitro);
-                } catch (UnsatisfiedLinkError e) {
-                    // Native not loaded yet.
-                }
-                debugEvent("nos " + nitro);
             } else {
                 debugEvent("sentuhan diabaikan");
                 return;
@@ -196,7 +184,29 @@ public class CTRTouchOverlay extends View {
         buzz(getContext());
     }
 
+    private void fireNos() {
+        final long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastNosAt < NOS_GAP_MS) {
+            // Too soon: no nos, and the tier is not used up.
+            debugEvent("nos terlalu cepat");
+            return;
+        }
+        lastNosAt = now;
+        nitro++;
+        try {
+            CTRNativeActivity.nativeJosjisBoost(nitro);
+        } catch (UnsatisfiedLinkError e) {
+            // Native not loaded yet.
+        }
+        debugEvent("nos " + nitro);
+    }
+
     private void releaseDriving(int id) {
+        // A tap lifted while the steering finger stays down. A cancelled
+        // gesture (id < 0) never fires.
+        if (id >= 0 && id == tapId && steerId >= 0) {
+            fireNos();
+        }
         if (steerId >= 0 && (id < 0 || id == steerId)) {
             debugEvent(id < 0 ? "semua sentuhan dibatalkan" : "lepas belok");
         }
@@ -286,6 +296,49 @@ public class CTRTouchOverlay extends View {
     private final java.util.ArrayDeque<String> debugLog = new java.util.ArrayDeque<>();
     private long debugStart = 0;
 
+    // The same events, and every finger, kept in a file that the launcher can export.
+    static final String JOSJIS_LOG = "josjis_log.txt";
+    private boolean logStarted = false;
+
+    private void fileLog(String what) {
+        if (!debugOn || !autoDriveOn) {
+            return;
+        }
+        final java.io.File root = getContext().getExternalFilesDir(null);
+        if (root == null) {
+            return;
+        }
+        final java.io.File file = new java.io.File(root, JOSJIS_LOG);
+        // A new session drops an already large log; one session stops at 1 MB.
+        if (!logStarted && file.length() > 512 * 1024) {
+            file.delete();
+        }
+        if (file.length() > 1024 * 1024) {
+            return;
+        }
+        try (java.io.FileWriter out = new java.io.FileWriter(file, true)) {
+            if (!logStarted) {
+                out.write("=== sesi " + new java.util.Date() + " layar=" + getWidth() + "x"
+                        + getHeight() + "\n");
+                logStarted = true;
+            }
+            out.write(android.os.SystemClock.uptimeMillis() + " " + what + "\n");
+        } catch (java.io.IOException e) {
+            android.util.Log.w("JOSJIS", "log: " + e);
+        }
+    }
+
+    private void logTouch(String what, MotionEvent event, int index) {
+        fileLog(String.format(java.util.Locale.US, "%s #%d x=%.2f y=%.2f", what,
+                event.getPointerId(index), event.getX(index) / getWidth(),
+                event.getY(index) / getHeight()));
+    }
+
+    private void logState() {
+        fileLog("  state belok=#" + steerId + (steerId < 0 ? "" : steerDir < 0 ? " kiri" : " kanan")
+                + " tap=#" + tapId + " nos=" + nitro);
+    }
+
     private void debugEvent(String what) {
         if (!debugOn || !autoDriveOn) {
             return;
@@ -301,6 +354,7 @@ public class CTRTouchOverlay extends View {
             debugLog.removeFirst();
         }
         android.util.Log.i("JOSJIS", line);
+        fileLog(what);
         invalidate();
     }
 
@@ -854,7 +908,14 @@ public class CTRTouchOverlay extends View {
         case MotionEvent.ACTION_DOWN:
         case MotionEvent.ACTION_POINTER_DOWN: {
             final int index = event.getActionIndex();
+            final boolean log = driving();
+            if (log) {
+                logTouch("sentuh", event, index);
+            }
             claim(event.getPointerId(index), event.getX(index), event.getY(index));
+            if (log) {
+                logState();
+            }
             break;
         }
 
@@ -890,7 +951,18 @@ public class CTRTouchOverlay extends View {
                         + event.getPointerCount() + " pointer(s) still down");
             }
 
+            final boolean log = driving();
+            if (log) {
+                if (id < 0) {
+                    fileLog("batal semua");
+                } else {
+                    logTouch("angkat", event, event.getActionIndex());
+                }
+            }
             release(id);
+            if (log) {
+                logState();
+            }
             break;
         }
 

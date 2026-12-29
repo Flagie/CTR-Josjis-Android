@@ -570,6 +570,9 @@ public final class CTRNativeLauncherActivity extends Activity {
                     CTRTouchOverlay.setJosjisDebug(this, !CTRTouchOverlay.josjisDebug(this));
                     debug.setText(josjisDebugLabel());
                 });
+                Button josjisLog = addActionRow(rows, t("Josjis log", "Log Josjis"),
+                        t("Save", "Simpan"));
+                josjisLog.setOnClickListener(view -> exportDebugLog());
                 updateDebugRows();
             }
 
@@ -703,8 +706,14 @@ public final class CTRNativeLauncherActivity extends Activity {
         return new File(getAssetDirectory(), "debug_gfx.txt");
     }
 
+    private File getJosjisLog() {
+        File root = getExternalFilesDir(null);
+        return root == null ? null : new File(root, CTRTouchOverlay.JOSJIS_LOG);
+    }
+
     private void exportDebugLog() {
-        if (!getDebugLog().isFile()) {
+        File josjis = getJosjisLog();
+        if (!getDebugLog().isFile() && (josjis == null || !josjis.isFile())) {
             toast(t("No log yet. Play first with debug mode on.",
                     "Belum ada log. Main dulu dengan mode debug nyala."));
             return;
@@ -1186,6 +1195,17 @@ public final class CTRNativeLauncherActivity extends Activity {
                     for (File file : files) {
                         zip.putNextEntry(new ZipEntry(file.getName()));
                         try (InputStream in = new FileInputStream(file)) {
+                            int count;
+                            while ((count = in.read(buffer)) != -1) {
+                                zip.write(buffer, 0, count);
+                            }
+                        }
+                        zip.closeEntry();
+                    }
+                    File josjis = getJosjisLog();
+                    if (josjis != null && josjis.isFile()) {
+                        zip.putNextEntry(new ZipEntry(josjis.getName()));
+                        try (InputStream in = new FileInputStream(josjis)) {
                             int count;
                             while ((count = in.read(buffer)) != -1) {
                                 zip.write(buffer, 0, count);
