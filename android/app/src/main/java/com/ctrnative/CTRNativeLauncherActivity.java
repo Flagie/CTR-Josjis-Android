@@ -1070,15 +1070,12 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         Button tap = addActionRow(rows, t("Josjis tap", "Tap Josjis"), josjisTapLabel());
         tap.setOnClickListener(view -> {
-            CTRTouchOverlay.setJosjisDriftFirst(this, !CTRTouchOverlay.josjisDriftFirst(this));
+            // Nos -> drift then nos -> drift, hop on early taps -> Nos.
+            final boolean drift = CTRTouchOverlay.josjisDriftFirst(this);
+            final boolean hop = CTRTouchOverlay.josjisEarlyHop(this);
+            CTRTouchOverlay.setJosjisDriftFirst(this, !hop);
+            CTRTouchOverlay.setJosjisEarlyHop(this, drift && !hop);
             tap.setText(josjisTapLabel());
-        });
-
-        Button hop = addActionRow(rows, t("Hop until nos is ready (test)",
-                "Lompat sampai nos siap (uji coba)"), josjisHopLabel());
-        hop.setOnClickListener(view -> {
-            CTRTouchOverlay.setJosjisEarlyHop(this, !CTRTouchOverlay.josjisEarlyHop(this));
-            hop.setText(josjisHopLabel());
         });
 
         Button pad = addActionRow(rows, t("With gamepad", "Saat gamepad terhubung"), padUiLabel());
@@ -1115,28 +1112,28 @@ public final class CTRNativeLauncherActivity extends Activity {
             return; // try again next start
         }
 
-        CTRTouchOverlay.setJosjisSteer(this, 1); // normal
+        CTRTouchOverlay.setJosjisSteer(this, 0); // sharp
         CTRTouchOverlay.setShockLevel(this, 1); // light
         CTRTouchOverlay.setMenuButtonWithPad(this, false); // hide everything
         prefs.edit().putBoolean("house_defaults_1", true).apply();
     }
 
-    private String josjisHopLabel() {
-        return CTRTouchOverlay.josjisEarlyHop(this) ? t("On", "Aktif") : t("Off", "Mati");
-    }
-
     private String josjisTapLabel() {
-        return CTRTouchOverlay.josjisDriftFirst(this)
-                ? t("Drift, then nos", "Ngepot, lalu nos") : t("Nos", "Nos langsung");
+        if (!CTRTouchOverlay.josjisDriftFirst(this)) {
+            return t("Nos only", "Nos saja");
+        }
+        return CTRTouchOverlay.josjisEarlyHop(this)
+                ? t("Drift, jump on multi tap", "Ngepot, lompat jika tap terus")
+                : t("Drift, then nos", "Ngepot, lalu nos");
     }
 
     /** Once: the old 75/40 steering default becomes 95/75; other values stay. */
     private void applySteerDefault() {
         android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
-        // Once: existing installs move to Normal, the new default.
-        if (!prefs.getBoolean("steer_normal_1", false)) {
-            CTRTouchOverlay.setJosjisSteer(this, 1);
-            prefs.edit().putBoolean("steer_normal_1", true).apply();
+        // Once: existing installs move to Sharp, the new default.
+        if (!prefs.getBoolean("steer_sharp_1", false)) {
+            CTRTouchOverlay.setJosjisSteer(this, 0);
+            prefs.edit().putBoolean("steer_sharp_1", true).apply();
         }
         if (prefs.getBoolean("steer_9050", false)) {
             return;

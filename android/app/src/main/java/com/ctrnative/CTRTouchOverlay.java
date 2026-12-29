@@ -183,8 +183,10 @@ public class CTRTouchOverlay extends View {
     private long hopGapUntil = 0;  // R1 let go briefly so a held drift can hop again
 
     static boolean josjisEarlyHop(Context context) {
-        return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                .getBoolean("josjis_early_hop", false);
+        // The hop only exists as part of the drift mode.
+        return josjisDriftFirst(context)
+                && context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                        .getBoolean("josjis_early_hop", false);
     }
 
     static void setJosjisEarlyHop(Context context, boolean on) {
@@ -645,10 +647,10 @@ public class CTRTouchOverlay extends View {
         ring.setColor(Color.argb(150, 255, 255, 255));
     }
 
-    // 0 sharp (full lock at once), 1 normal (default), 2 custom.
+    // 0 sharp (full lock at once, default), 1 normal, 2 custom.
     static int josjisSteer(Context context) {
         return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                .getInt("josjis_steer", 1);
+                .getInt("josjis_steer", 0);
     }
 
     static void setJosjisSteer(Context context, int mode) {
