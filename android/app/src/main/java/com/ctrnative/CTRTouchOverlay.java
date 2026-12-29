@@ -226,6 +226,7 @@ public class CTRTouchOverlay extends View {
         if (driftFirst && !drifting) {
             drifting = true;
             debugEvent("ngepot");
+            armAntiSwing();
             return;
         }
         final long now = android.os.SystemClock.uptimeMillis();
@@ -242,6 +243,25 @@ public class CTRTouchOverlay extends View {
             // Native not loaded yet.
         }
         debugEvent("nos " + nitro);
+        // A nos is a wanted part of a long drift, so the time starts over.
+        armAntiSwing();
+    }
+
+    // Anti swing: lets R1 go when a drift has lasted longer than chosen.
+    private final Runnable antiSwing = () -> {
+        if (drifting) {
+            drifting = false;
+            debugEvent("anti swing lepas");
+            push();
+        }
+    };
+
+    private void armAntiSwing() {
+        removeCallbacks(antiSwing);
+        final int seconds = CTRSteerTuning.driftLimit(getContext());
+        if (drifting && seconds > 0) {
+            postDelayed(antiSwing, seconds * 1000L);
+        }
     }
 
     private void releaseDriving(int id) {

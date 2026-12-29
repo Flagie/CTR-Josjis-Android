@@ -102,6 +102,26 @@ final class CTRSteerTuning {
         return slot + ": " + turn + "/" + drift(context, slot);
     }
 
+    /** Anti swing: seconds a drift may last before it is let go; 0 is off. */
+    static int driftLimit(Context context) {
+        return number(load(context), "drift_limit", 0);
+    }
+
+    /** Off, then 2 to 5 seconds, then off again. */
+    static void nextDriftLimit(Context context) {
+        Properties p = load(context);
+        int now = number(p, "drift_limit", 0);
+        int next = now == 0 ? 2 : now >= 5 ? 0 : now + 1;
+        p.setProperty("drift_limit", Integer.toString(next));
+        store(context, p);
+    }
+
+    static String driftLimitText(Context context) {
+        int seconds = driftLimit(context);
+        return seconds == 0 ? CTRUi.t(context, "Off", "Mati")
+                : seconds + CTRUi.t(context, " s", " detik");
+    }
+
     /** Saves a slot and writes all three to the Josjis log. */
     static boolean save(Context context, int slot, int turn, int drift) {
         Properties p = load(context);

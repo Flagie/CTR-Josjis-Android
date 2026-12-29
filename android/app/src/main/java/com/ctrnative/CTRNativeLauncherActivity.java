@@ -50,6 +50,8 @@ public final class CTRNativeLauncherActivity extends Activity {
     private View debugLogRow;
     private View steerSaveRow;
     private View steerProfileRow;
+    private View antiSwingRow;
+    private Button antiSwingButton;
     private Button steerProfile;
     /** A memory card file is far smaller than this; anything bigger is not a save. */
     private static final int MAX_SAVE_BYTES = 1024 * 1024;
@@ -576,6 +578,14 @@ public final class CTRNativeLauncherActivity extends Activity {
                         t("Save", "Simpan"));
                 keep.setOnClickListener(view -> saveSteerProfile());
                 steerSaveRow = (View) keep.getParent();
+                Button swing = addActionRow(rows, "Anti swing",
+                        CTRSteerTuning.driftLimitText(this));
+                swing.setOnClickListener(view -> {
+                    CTRSteerTuning.nextDriftLimit(this);
+                    swing.setText(CTRSteerTuning.driftLimitText(this));
+                });
+                antiSwingRow = (View) swing.getParent();
+                antiSwingButton = swing;
                 Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
                 log.setOnClickListener(view -> exportDebugLog());
                 debugLogRow = (View) log.getParent();
@@ -800,6 +810,9 @@ public final class CTRNativeLauncherActivity extends Activity {
         debugLogRow.setVisibility(on ? View.VISIBLE : View.GONE);
         steerSaveRow.setVisibility(on ? View.VISIBLE : View.GONE);
         steerProfileRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        antiSwingRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        // The popup in the game can change it too.
+        antiSwingButton.setText(CTRSteerTuning.driftLimitText(this));
         steerProfile.setText(steerProfileText(CTRSteerTuning.active(this)));
     }
 
