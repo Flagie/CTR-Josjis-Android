@@ -124,8 +124,7 @@ public class CTRTouchOverlay extends View {
     private int steerId = -1;
     private int steerDir;          // -1 left, +1 right
     private int tapId = -1;        // finger on the other half
-    private boolean drifting;      // R1 stays held until the steering finger lifts
-    private boolean boosting;      // L1 held by the current tap
+    private int nitro;             // taps in this steering hold: 1 small, 2 medium, 3 big
     private int skillLeftId = -1;
     private int skillRightId = -1;
     private int brakeId = -1;
@@ -157,13 +156,17 @@ public class CTRTouchOverlay extends View {
             }
             if (tapId < 0 && side != steerDir) {
                 tapId = id;
-                // First tap hops into the drift, later taps are the turbo.
-                if (drifting) {
-                    boosting = true;
-                } else {
-                    drifting = true;
+                if (nitro >= 3) {
+                    debugEvent("nos habis, lepas dulu");
+                    return;
                 }
-                debugEvent(boosting ? "tap turbo" : "tap drift");
+                nitro++;
+                try {
+                    CTRNativeActivity.nativeJosjisBoost(nitro);
+                } catch (UnsatisfiedLinkError e) {
+                    // Native not loaded yet.
+                }
+                debugEvent("nos " + nitro);
             } else {
                 debugEvent("sentuhan diabaikan");
                 return;
@@ -178,12 +181,10 @@ public class CTRTouchOverlay extends View {
         }
         if (id < 0 || id == steerId) {
             steerId = -1;
-            drifting = false;
-            boosting = false;
+            nitro = 0;
         }
         if (id < 0 || id == tapId) {
             tapId = -1;
-            boosting = false;
         }
         if (id < 0 || id == skillLeftId) skillLeftId = -1;
         if (id < 0 || id == skillRightId) skillRightId = -1;
@@ -302,7 +303,7 @@ public class CTRTouchOverlay extends View {
 
         canvas.drawText("JOSJIS balap=" + (racing ? "ya" : "tidak")
                 + " belok=" + (steerId < 0 ? "-" : steerDir < 0 ? "kiri" : "kanan")
-                + " drift=" + (drifting ? 1 : 0) + " turbo=" + (boosting ? 1 : 0), x, y, text);
+                + " nos=" + nitro, x, y, text);
         y += size * 1.25f;
         canvas.drawText("kirim: " + pressed(lastMask), x, y, text);
         for (String line : debugLog) {
@@ -1012,8 +1013,6 @@ public class CTRTouchOverlay extends View {
             }
             if (skillLeftId >= 0 || skillRightId >= 0) mask &= ~BTN_CIRCLE;
             if (pauseId >= 0) mask &= ~BTN_START;
-            if (drifting) mask &= ~BTN_R1;
-            if (boosting) mask &= ~BTN_L1;
             if (steerId >= 0) {
                 mask &= ~(steerDir < 0 ? BTN_LEFT : BTN_RIGHT);
                 ax = steerDir * 32767;

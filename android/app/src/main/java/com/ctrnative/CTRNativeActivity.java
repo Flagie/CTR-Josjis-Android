@@ -568,6 +568,8 @@ public class CTRNativeActivity extends SDLActivity {
     public static native void nativeCompanionUnavailable();
 
     /** On-screen controls -> pad. Mask is active-low in PSX bit order. */
+    public static native void nativeJosjisBoost(int tier);
+
     public static native void nativeTouchInput(int buttonMask, int stickX, int stickY);
 
     public static native void nativeTouchSetActive(boolean active);

@@ -139,6 +139,7 @@ void MainFrame_GameLogic(struct GameTracker *gGT, struct GamepadSystem *gGamepad
 	if ((gGT->gameMode1 & PAUSE_ALL) == 0)
 	{
 		wasPausedAtFrameStart = false;
+		Josjis_ApplyBoost();
 		pushBuffer = gGT->pushBuffer;
 		for (psVar12 = gGT->threadBuckets[0].thread; psVar12 != 0; psVar12 = psVar12->siblingThread)
 		{

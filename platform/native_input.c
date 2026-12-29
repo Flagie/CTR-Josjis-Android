@@ -1431,6 +1431,14 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeTouchInput(JNI
 	Platform_InputApplyTouchAxes(0, (int)stickX, (int)stickY);
 }
 
+JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisBoost(JNIEnv *env, jclass cls, jint tier)
+{
+	(void)env;
+	(void)cls;
+
+	Josjis_RequestBoost((int)tier);
+}
+
 // Title screen, mode select and character select.
 JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeOnMainMenu(JNIEnv *env, jclass cls)
 {

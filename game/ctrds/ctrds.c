@@ -1244,6 +1244,34 @@ void Ctrds_SkyClearColor(int *r, int *g, int *b)
 	}
 }
 
+static int s_josjisBoostTier = 0;
+
+void Josjis_RequestBoost(int tier)
+{
+	__atomic_store_n(&s_josjisBoostTier, tier, __ATOMIC_RELEASE);
+}
+
+void Josjis_ApplyBoost(void)
+{
+	// 1 = small, 2 = medium, 3 = big.
+	static const int reserves[3] = {0x1e0, 0x3c0, 0x780};
+	static const int fireLevel[3] = {0x40, 0x100, 0x200};
+	const int tier = __atomic_exchange_n(&s_josjisBoostTier, 0, __ATOMIC_ACQ_REL);
+	struct Driver *d;
+
+	// A tap during the start lights is dropped, not saved for later.
+	if ((tier < 1) || (tier > 3) || !Ctrds_InRace() || (sdata->gGT->trafficLightsTimer > 0))
+	{
+		return;
+	}
+
+	d = sdata->gGT->drivers[0];
+	if (d != NULL)
+	{
+		VehFire_Increment(d, reserves[tier - 1], 0, fireLevel[tier - 1]);
+	}
+}
+
 int Ctrds_InRace(void)
 {
 	const struct GameTracker *gGT = sdata->gGT;
