@@ -107,7 +107,7 @@ public class CTRTouchOverlay extends View {
     // Experimental: the kart accelerates by itself and two buttons steer.
     static boolean autoDrive(Context context) {
         return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                .getBoolean("auto_drive", false);
+                .getBoolean("auto_drive", true);
     }
 
     static void setAutoDrive(Context context, boolean on) {

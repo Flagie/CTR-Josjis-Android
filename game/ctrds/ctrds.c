@@ -95,7 +95,7 @@ struct CtrdsLayout g_ctrds = {
     .pgxpTextures = 1,
     .smoothGeometry = 0,
     .smoothStrength = 3,
-    .stretchScreen = 0,
+    .stretchScreen = 1,
     .hdArt = 1,
     .hdLog = 0,
     .hdDump = 0,
@@ -113,7 +113,7 @@ struct CtrdsLayout g_ctrds = {
     .unlockAllCharacters = 0,
     .unlockAllGates = 0,
     .unlockAllPortals = 0,
-    .skipIntro = 0,
+    .skipIntro = 1,
     .skipHints = 0,
     .showFps = 1,
 };

@@ -158,7 +158,7 @@ final class CTRDSSettings {
         new Option("smooth_strength", "Smooth geometry",
                 new int[] { 1, 2, 3 }, new String[] { "Soft", "Medium", "Strong" }, 3),
         new Option("stretch_screen", "Stretch",
-                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
 
         new Option("speed_stat_multiplier", "Speed", SPEED_VALUES, percentNames(SPEED_VALUES), 100),
         new Option("turn_stat_multiplier", "Turn", TURN_VALUES, percentNames(TURN_VALUES), 100),
@@ -182,7 +182,7 @@ final class CTRDSSettings {
         new Option("unlock_all_portals", "Unlock portals",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
 
-        new Option("skip_intro", "Skip intro", new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+        new Option("skip_intro", "Skip intro", new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
         new Option("skip_hints", "Skip hints", new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
 
         // skip_av and prim_reject are deliberately not offered here.

@@ -88,7 +88,9 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         settings = new CTRDSSettings(getConfigFile());
         applyHouseDefaults();
-        applyJosjisOffDefault();
+        applyJosjisOnDefault();
+        applyStretchDefault();
+        applySkipIntroDefault();
         applySteerDefault();
         applyAntiSwingDefault();
         buildLauncherView();
@@ -1110,7 +1112,6 @@ public final class CTRNativeLauncherActivity extends Activity {
                 ? t("Drift, then nos", "Ngepot, lalu nos") : t("Nos", "Nos langsung");
     }
 
-    /** Josjis Movement ships off; switched off once on installs that had it on. */
     /** Once: the old 75/40 steering default becomes 95/75; other values stay. */
     private void applySteerDefault() {
         android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
@@ -1140,13 +1141,40 @@ public final class CTRNativeLauncherActivity extends Activity {
         prefs.edit().putBoolean("swing_on_1", true).apply();
     }
 
-    private void applyJosjisOffDefault() {
+    /** Once: Josjis Movement on, also for installs that had it switched off. */
+    private void applyJosjisOnDefault() {
         android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
-        if (prefs.getBoolean("josjis_off_1", false)) {
+        if (prefs.getBoolean("josjis_on_1", false)) {
             return;
         }
-        CTRTouchOverlay.setAutoDrive(this, false);
-        prefs.edit().putBoolean("josjis_off_1", true).apply();
+        CTRTouchOverlay.setAutoDrive(this, true);
+        prefs.edit().putBoolean("josjis_on_1", true).apply();
+    }
+
+    /** Once: Stretch on for existing installs, whose config still says off. */
+    private void applyStretchDefault() {
+        android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
+        if (prefs.getBoolean("stretch_on_1", false)) {
+            return;
+        }
+        settings.set(CTRSteerTuning.option("stretch_screen"), 1);
+        if (!settings.save()) {
+            return; // try again next start
+        }
+        prefs.edit().putBoolean("stretch_on_1", true).apply();
+    }
+
+    /** Once: Skip intro on for existing installs, whose config still says off. */
+    private void applySkipIntroDefault() {
+        android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
+        if (prefs.getBoolean("skip_intro_on_1", false)) {
+            return;
+        }
+        settings.set(CTRSteerTuning.option("skip_intro"), 1);
+        if (!settings.save()) {
+            return; // try again next start
+        }
+        prefs.edit().putBoolean("skip_intro_on_1", true).apply();
     }
 
     private String josjisDebugLabel() {
