@@ -593,6 +593,7 @@ public final class CTRNativeLauncherActivity extends Activity {
                 debug.setOnClickListener(view -> {
                     CTRTouchOverlay.setJosjisDebug(this, !CTRTouchOverlay.josjisDebug(this));
                     debug.setText(josjisDebugLabel());
+                    updateDebugRows();
                 });
                 Button josjisLog = addActionRow(rows, t("Josjis log", "Log Josjis"),
                         t("Save", "Simpan"));
@@ -803,14 +804,20 @@ public final class CTRNativeLauncherActivity extends Activity {
         for (TextView value : optionValues) {
             String key = ((CTRDSSettings.Option) value.getTag()).key;
             if (key.equals("debug_magenta") || key.equals("debug_no_feedback")
-                    || key.equals("debug_no_heat") || key.startsWith("josjis_")) {
+                    || key.equals("debug_no_heat")) {
                 ((View) value.getParent()).setVisibility(on ? View.VISIBLE : View.GONE);
             }
+            // The steering settings follow Josjis debug, not Debug mode.
+            if (key.startsWith("josjis_")) {
+                ((View) value.getParent()).setVisibility(
+                        CTRTouchOverlay.josjisDebug(this) ? View.VISIBLE : View.GONE);
+            }
         }
+        final int steer = CTRTouchOverlay.josjisDebug(this) ? View.VISIBLE : View.GONE;
         debugLogRow.setVisibility(on ? View.VISIBLE : View.GONE);
-        steerSaveRow.setVisibility(on ? View.VISIBLE : View.GONE);
-        steerProfileRow.setVisibility(on ? View.VISIBLE : View.GONE);
-        antiSwingRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        steerSaveRow.setVisibility(steer);
+        steerProfileRow.setVisibility(steer);
+        antiSwingRow.setVisibility(steer);
         // The popup in the game can change it too.
         antiSwingButton.setText(CTRSteerTuning.driftLimitText(this));
         steerProfile.setText(steerProfileText(CTRSteerTuning.active(this)));

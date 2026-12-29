@@ -121,9 +121,9 @@ final class CTRExitDialog {
         choice.addView(touch, first);
         choice.addView(josjis, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
 
-        // With debug mode on in the launcher, steering tuning sits beside the choices.
+        // With Josjis debug on in the launcher, steering tuning sits beside the choices.
         final CTRDSSettings settings = CTRSteerTuning.settings(a);
-        final boolean tuning = settings.get(CTRSteerTuning.option("debug_mode")) == 1;
+        final boolean tuning = CTRTouchOverlay.josjisDebug(a);
         if (tuning) {
             root.removeView(body);
             LinearLayout columns = new LinearLayout(a);
