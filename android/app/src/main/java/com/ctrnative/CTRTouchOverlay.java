@@ -76,7 +76,7 @@ public class CTRTouchOverlay extends View {
     /** Strength of the hit/crash vibration, same names as HAPTIC_NAMES. */
     static int shockLevel(Context context) {
         return context.getSharedPreferences("haptic", Context.MODE_PRIVATE)
-                .getInt("shock", 0);
+                .getInt("shock", 1);
     }
 
     static void setShockLevel(Context context, int level) {
@@ -84,13 +84,31 @@ public class CTRTouchOverlay extends View {
                 .edit().putInt("shock", level).apply();
     }
 
-    /** Vibrates for ms at the chosen shock strength; scale is the game's 0..1. */
+    /** Vibrates for ms at the chosen shock strength; scale is the game's 0..1.
+     *  Level 0 = Off, Level 1..3 = Jump, NOS, crash, and hit. */
     @SuppressWarnings("deprecation")
     static void shock(Context context, float scale, int ms) {
         final int level = shockLevel(context);
+        if (level <= 0) {
+            return;
+        }
+        vibrateShock(context, level, scale, ms);
+    }
+
+    /** Action vibration (Jump & NOS) controlled by Getar Hit; active at level >= 1. */
+    static void shockAction(Context context, int ms) {
+        final int level = shockLevel(context);
+        if (level <= 0) {
+            return;
+        }
+        vibrateShock(context, level, 1f, ms);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void vibrateShock(Context context, int level, float scale, int ms) {
         final android.os.Vibrator v =
                 (android.os.Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-        if (level <= 0 || level >= SHOCK_AMPLITUDE.length || v == null || !v.hasVibrator()) {
+        if (level >= SHOCK_AMPLITUDE.length || v == null || !v.hasVibrator()) {
             return;
         }
         if (android.os.Build.VERSION.SDK_INT >= 26 && v.hasAmplitudeControl()) {
@@ -345,7 +363,7 @@ public class CTRTouchOverlay extends View {
         // Send the release of R1 even if no finger moves afterwards.
         postDelayed(this::push, JUMP_HOLD_MS + 10);
         debugEvent("lompat");
-        buzz(getContext());
+        shockAction(getContext(), 18);
     }
 
     private void fireNos() {
@@ -395,6 +413,7 @@ public class CTRTouchOverlay extends View {
         } catch (UnsatisfiedLinkError e) {
             // Native not loaded yet.
         }
+        shockAction(getContext(), 18);
         debugEvent("nos " + nitro);
     }
 
