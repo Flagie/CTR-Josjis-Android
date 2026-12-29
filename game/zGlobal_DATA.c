@@ -4461,14 +4461,13 @@ struct Data
 
             .rowsArcadeRace =
                 {
-                    {0x2, 6, 1, 0, 0},   // RESUME
-                    {0x1, 0, 2, 1, 1},   // RESTART
-                    {0x2FF, 1, 3, 2, 2}, // CAMERA
-                    {0x5, 2, 4, 3, 3},   // CHANGE CHARACTER
-                    {0x6, 3, 5, 4, 4},   // CHANGE LEVEL
-                    {0x3, 4, 6, 5, 5},   // QUIT
-                    {0xE, 5, 0, 6, 6},   // OPTIONS
-                    {-1, 0, 0, 0, 0}     // NULL
+                    {0x2, 5, 1, 0, 0}, // RESUME
+                    {0x1, 0, 2, 1, 1}, // RESTART
+                    {0x5, 1, 3, 2, 2}, // CHANGE CHARACTER
+                    {0x6, 2, 4, 3, 3}, // CHANGE LEVEL
+                    {0x3, 3, 5, 4, 4}, // QUIT
+                    {0xE, 4, 0, 5, 5}, // OPTIONS
+                    {-1, 0, 0, 0, 0}   // NULL
                 },
 
             .menuArcadeRace =

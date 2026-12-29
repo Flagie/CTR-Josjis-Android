@@ -870,6 +870,21 @@ void MainFreeze_MenuPtrDefault(struct RectMenu *menu)
 	struct GameTracker *gGT = sdata->gGT;
 	gameMode = gGT->gameMode1;
 
+	static struct MenuRow s_rowsArcadeRaceCam[8] = {
+		{0x2, 6, 1, 0, 0},   // RESUME
+		{0x1, 0, 2, 1, 1},   // RESTART
+		{0x2FF, 1, 3, 2, 2}, // CAMERA
+		{0x5, 2, 4, 3, 3},   // CHANGE CHARACTER
+		{0x6, 3, 5, 4, 4},   // CHANGE LEVEL
+		{0x3, 4, 6, 5, 5},   // QUIT
+		{0xE, 5, 0, 6, 6},   // OPTIONS
+		{-1, 0, 0, 0, 0}     // NULL
+	};
+	if (menu == &data.menuArcadeRace && menu->rows != s_rowsArcadeRaceCam)
+	{
+		menu->rows = s_rowsArcadeRaceCam;
+	}
+
 	// if you have not waited 5 frames since the game was paused then quit
 	if (gGT->cooldownfromPauseUntilUnpause != 0)
 	{
