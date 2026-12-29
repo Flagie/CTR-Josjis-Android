@@ -136,7 +136,7 @@ final class CTRDSSettings {
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
 
         new Option("swap_face_buttons", "Swap A/B and X/Y",
-                new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
 
         new Option("touch_controls", "Touch controls",
                 new int[] { 0, 1, 2 },

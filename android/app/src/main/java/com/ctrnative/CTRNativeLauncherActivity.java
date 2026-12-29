@@ -89,6 +89,9 @@ public final class CTRNativeLauncherActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        ((android.hardware.input.InputManager) getSystemService(INPUT_SERVICE))
+                .registerInputDeviceListener(padListener, null);
+        updatePadRows();
 
         // The game rewrites this file whenever a setting is changed from the
         // in-game menu, so coming back from a session means re-reading it rather
@@ -266,7 +269,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         scroller.addView(buildHomePage(), new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        homePage = scroller;
+        homePage = withArtwork(scroller);
         settingsPage = buildSettingsPage();
         settingsPage.setVisibility(View.GONE);
 
@@ -357,7 +360,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         LinearLayout side = new LinearLayout(this);
         side.setOrientation(LinearLayout.VERTICAL);
-        side.setGravity(Gravity.CENTER_VERTICAL);
+        side.setGravity(Gravity.BOTTOM);
         side.setPadding(0, dp(16), dp(48), dp(16));
         side.addView(disc, stacked(0));
 
@@ -710,9 +713,100 @@ public final class CTRNativeLauncherActivity extends Activity {
         return b;
     }
 
+    private View mapRow;
+    private View padRow;
+
+    private final android.hardware.input.InputManager.InputDeviceListener padListener =
+            new android.hardware.input.InputManager.InputDeviceListener() {
+                @Override
+                public void onInputDeviceAdded(int id) {
+                    updatePadRows();
+                }
+
+                @Override
+                public void onInputDeviceRemoved(int id) {
+                    updatePadRows();
+                }
+
+                @Override
+                public void onInputDeviceChanged(int id) {
+                    updatePadRows();
+                }
+            };
+
+    private static boolean gamepadConnected() {
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && (d.getSources()
+                    & android.view.InputDevice.SOURCE_GAMEPAD)
+                    == android.view.InputDevice.SOURCE_GAMEPAD) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Gamepad-only settings are listed only while a gamepad is connected. */
+    private void updatePadRows() {
+        int visibility = gamepadConnected() ? View.VISIBLE : View.GONE;
+        for (TextView value : optionValues) {
+            if (((CTRDSSettings.Option) value.getTag()).key.equals("swap_face_buttons")) {
+                ((View) value.getParent()).setVisibility(visibility);
+            }
+        }
+        if (mapRow != null) {
+            mapRow.setVisibility(visibility);
+        }
+        if (padRow != null) {
+            padRow.setVisibility(visibility);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        ((android.hardware.input.InputManager) getSystemService(INPUT_SERVICE))
+                .unregisterInputDeviceListener(padListener);
+        super.onPause();
+    }
+
+    /** Home screen artwork behind the menu, darkened on the left for readability. */
+    private View withArtwork(View content) {
+        final android.widget.ImageView art = new android.widget.ImageView(this) {
+            @Override
+            protected boolean setFrame(int left, int top, int right, int bottom) {
+                android.graphics.drawable.Drawable d = getDrawable();
+                if (d != null) {
+                    float w = right - left, h = bottom - top;
+                    float scale = Math.max(w / d.getIntrinsicWidth(), h / d.getIntrinsicHeight());
+                    android.graphics.Matrix m = new android.graphics.Matrix();
+                    m.setScale(scale, scale);
+                    // Crop less at the top so the logo in the picture stays visible.
+                    m.postTranslate((w - d.getIntrinsicWidth() * scale) / 2f,
+                            (h - d.getIntrinsicHeight() * scale) * 0.25f);
+                    setImageMatrix(m);
+                }
+                return super.setFrame(left, top, right, bottom);
+            }
+        };
+        art.setScaleType(android.widget.ImageView.ScaleType.MATRIX);
+        art.setImageResource(R.drawable.launcher_bg);
+
+        View shade = new View(this);
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] { 0xE6000000, 0x99000000, 0x00000000 }));
+
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(art, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        frame.addView(shade, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        frame.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        return frame;
+    }
+
     private void addControlRows(LinearLayout rows) {
-        addActionRow(rows, t("Gamepad mapping", "Mapping gamepad"), t("Set", "Atur"))
-                .setOnClickListener(view -> CTRGamepadMapping.show(this, new File(getAssetDirectory(), "padmap.cfg")));
+        Button map = addActionRow(rows, t("Gamepad mapping", "Mapping gamepad"), t("Set", "Atur"));
+        map.setOnClickListener(view -> CTRGamepadMapping.show(this, new File(getAssetDirectory(), "padmap.cfg")));
+        mapRow = (View) map.getParent();
 
         Button haptic = addActionRow(rows, t("Button vibration", "Getar tombol"), hapticLabel());
         haptic.setOnClickListener(view -> {
@@ -736,6 +830,8 @@ public final class CTRNativeLauncherActivity extends Activity {
                     !CTRTouchOverlay.menuButtonWithPad(this));
             pad.setText(padUiLabel());
         });
+        padRow = (View) pad.getParent();
+        updatePadRows();
     }
 
     private LinearLayout.LayoutParams menuButton() {
