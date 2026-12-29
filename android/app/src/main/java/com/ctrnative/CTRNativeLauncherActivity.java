@@ -885,7 +885,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         });
 
         Button auto = addActionRow(rows,
-                t("Auto drive (experimental)", "Jalan otomatis (eksperimen)"), autoDriveLabel());
+                "Josjis Movement", autoDriveLabel());
         auto.setOnClickListener(view -> {
             CTRTouchOverlay.setAutoDrive(this, !CTRTouchOverlay.autoDrive(this));
             auto.setText(autoDriveLabel());
