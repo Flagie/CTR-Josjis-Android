@@ -63,13 +63,13 @@ final class CTRExitDialog {
         choiceRow.bottomMargin = Math.round(18 * d);
         body.addView(choice, choiceRow);
 
-        final Button pad = new Button(a);
-        pad.setText("Touchscreen pad");
+        final Button touch = new Button(a);
+        touch.setText("Touchscreen pad");
         final Button josjis = new Button(a);
         josjis.setText("Josjis mode");
         final Runnable highlight = () -> {
             boolean auto = CTRTouchOverlay.autoDrive(a);
-            CTRUi.slant(pad, !auto);
+            CTRUi.slant(touch, !auto);
             CTRUi.slant(josjis, auto);
         };
         highlight.run();
@@ -78,11 +78,11 @@ final class CTRExitDialog {
             highlight.run();
             onControlsChanged.run();
         };
-        pad.setOnClickListener(pick);
+        touch.setOnClickListener(pick);
         josjis.setOnClickListener(pick);
         LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, Math.round(48 * d), 1);
         first.rightMargin = Math.round(8 * d);
-        choice.addView(pad, first);
+        choice.addView(touch, first);
         choice.addView(josjis, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
 
         LinearLayout row = new LinearLayout(a);
