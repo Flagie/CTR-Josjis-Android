@@ -1441,7 +1441,7 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisBoost(JN
 
 JNIEXPORT jstring JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisState(JNIEnv *env, jclass cls)
 {
-	char line[320];
+	char line[384];
 
 	(void)cls;
 	Josjis_Snapshot(line, (int)sizeof(line));

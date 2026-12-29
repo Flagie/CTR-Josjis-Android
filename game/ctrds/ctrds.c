@@ -87,6 +87,8 @@ struct CtrdsLayout g_ctrds = {
     .crt = 0,
     .dither = 0,
     .swapFaceButtons = 0,
+    .josjisTurn = 75,
+    .josjisDrift = 40,
     .touchControls = 0,
     .skipAv = 0,
     .primReject = 1,
@@ -405,6 +407,8 @@ void Ctrds_SaveConfig(void)
 	fprintf(f, "debug_magenta=%d\n", g_ctrds.debugMagenta);
 	fprintf(f, "debug_no_feedback=%d\n", g_ctrds.debugNoFeedback);
 	fprintf(f, "debug_no_heat=%d\n", g_ctrds.debugNoHeat);
+	fprintf(f, "josjis_turn=%d\n", g_ctrds.josjisTurn);
+	fprintf(f, "josjis_drift=%d\n", g_ctrds.josjisDrift);
 	fprintf(f, "custom_char_enabled=%d\n", g_ctrds.customCharEnabled);
 	fprintf(f, "custom_char_model=%d\n", g_ctrds.customCharModel);
 	fprintf(f, "custom_char_icon=%d\n", g_ctrds.customCharIcon);
@@ -1285,10 +1289,10 @@ int Josjis_ScaleSteer(int strength)
 	if (mode == 2)
 	{
 		const struct Driver *d = sdata->gGT->drivers[0];
-		s_josjisSteerPct = 70;
+		s_josjisSteerPct = g_ctrds.josjisTurn;
 		if ((d != NULL) && (d->kartState == KS_DRIFTING))
 		{
-			s_josjisSteerPct = 60;
+			s_josjisSteerPct = g_ctrds.josjisDrift;
 		}
 		else if ((d != NULL) && ((sdata->gGamepads->gamepad[d->driverID].buttonsHeldCurrFrame & d->buttonUsedToStartDrift) != 0 ||
 		                        (sdata->gGamepads->gamepad[d->driverID].buttonsHeldCurrFrame & (BTN_R1 | BTN_L1)) != 0))
@@ -1362,9 +1366,9 @@ void Josjis_Snapshot(char *out, int size)
 
 	d = gGT->drivers[0];
 	snprintf(out, (size_t)size,
-	         "game t=%d race=%d jeda=%d lampu=%d tombol=%x stikX=%d setir=%d speed=%d reserves=%d fireCap=%d meter=%d state=%d flag=%x boost=[%s]",
+	         "game t=%d race=%d jeda=%d lampu=%d tombol=%x stikX=%d setir=%d halus=%d/%d speed=%d reserves=%d fireCap=%d meter=%d state=%d flag=%x boost=[%s]",
 	         gGT->timer, Ctrds_InRace(), (gGT->gameMode1 & PAUSE_ALL) != 0, gGT->trafficLightsTimer,
-	         (unsigned)sdata->gGamepads->gamepad[0].buttonsHeldCurrFrame, sdata->gGamepads->gamepad[0].stickLX, s_josjisSteerPct, d->speedApprox, d->reserves,
+	         (unsigned)sdata->gGamepads->gamepad[0].buttonsHeldCurrFrame, sdata->gGamepads->gamepad[0].stickLX, s_josjisSteerPct, g_ctrds.josjisTurn, g_ctrds.josjisDrift, d->speedApprox, d->reserves,
 	         d->fireSpeedCap, d->turbo_MeterRoomLeft, d->kartState, (unsigned)d->actionsFlagSet, s_josjisLast);
 }
 
@@ -1907,6 +1911,14 @@ void Ctrds_LoadConfig(void)
 		else if (strncmp(line, "debug_no_feedback", 17) == 0)
 		{
 			g_ctrds.debugNoFeedback = value;
+		}
+		else if (strncmp(line, "josjis_turn", 11) == 0)
+		{
+			g_ctrds.josjisTurn = value;
+		}
+		else if (strncmp(line, "josjis_drift", 12) == 0)
+		{
+			g_ctrds.josjisDrift = value;
 		}
 		else if (strncmp(line, "debug_no_heat", 13) == 0)
 		{

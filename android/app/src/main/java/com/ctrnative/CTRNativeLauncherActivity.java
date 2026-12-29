@@ -48,6 +48,9 @@ public final class CTRNativeLauncherActivity extends Activity {
     private static final int REQUEST_IMPORT_SAVE = 1003;
     private static final int REQUEST_EXPORT_LOG = 1004;
     private View debugLogRow;
+    private View steerSaveRow;
+    private View steerProfileRow;
+    private Button steerProfile;
     /** A memory card file is far smaller than this; anything bigger is not a save. */
     private static final int MAX_SAVE_BYTES = 1024 * 1024;
     private static final int COPY_BUFFER_SIZE = 1024 * 1024;
@@ -452,6 +455,8 @@ public final class CTRNativeLauncherActivity extends Activity {
         { "Far", "Jauh" }, { "Near", "Dekat" }, { "Stretch", "Regangkan" },
         { "Soft", "Halus" }, { "Medium", "Sedang" }, { "Strong", "Kuat" },
         { "Smooth geometry", "Geometri halus" }, { "Debug mode", "Mode debug" },
+        { "Soft steering: turning", "Belok Halus: biasa" },
+        { "Soft steering: drifting", "Belok Halus: ngepot" },
         { "Test: magenta background", "Tes: latar ungu" },
         { "Test: no screen-as-texture", "Tes: tanpa layar jadi tekstur" },
         { "Test: no heat haze", "Tes: matikan uap panas" },
@@ -561,9 +566,16 @@ public final class CTRNativeLauncherActivity extends Activity {
 
                 // Everything for debugging lives here.
                 for (String key : new String[] { "debug_mode", "debug_magenta",
-                        "debug_no_feedback", "debug_no_heat" }) {
+                        "debug_no_feedback", "debug_no_heat", "josjis_turn", "josjis_drift" }) {
                     addOptionRow(rows, key);
                 }
+                steerProfile = addActionRow(rows, t("Steering profile", "Profil belok"), "");
+                steerProfile.setOnClickListener(view -> nextSteerProfile());
+                steerProfileRow = (View) steerProfile.getParent();
+                Button keep = addActionRow(rows, t("Save to profile", "Simpan ke profil"),
+                        t("Save", "Simpan"));
+                keep.setOnClickListener(view -> saveSteerProfile());
+                steerSaveRow = (View) keep.getParent();
                 Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
                 log.setOnClickListener(view -> exportDebugLog());
                 debugLogRow = (View) log.getParent();
@@ -781,11 +793,79 @@ public final class CTRNativeLauncherActivity extends Activity {
         for (TextView value : optionValues) {
             String key = ((CTRDSSettings.Option) value.getTag()).key;
             if (key.equals("debug_magenta") || key.equals("debug_no_feedback")
-                    || key.equals("debug_no_heat")) {
+                    || key.equals("debug_no_heat") || key.startsWith("josjis_")) {
                 ((View) value.getParent()).setVisibility(on ? View.VISIBLE : View.GONE);
             }
         }
         debugLogRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        steerSaveRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        steerProfileRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        steerProfile.setText(steerProfileText(activeSteerProfile()));
+    }
+
+    // Three slots for the steering values, kept by the launcher. Choosing a
+    // slot copies it into the settings the game reads.
+    private android.content.SharedPreferences steerProfiles() {
+        return getSharedPreferences("CTRSteerProfiles", MODE_PRIVATE);
+    }
+
+    private int activeSteerProfile() {
+        return steerProfiles().getInt("active", 1);
+    }
+
+    private static CTRDSSettings.Option optionFor(String key) {
+        for (CTRDSSettings.Option option : CTRDSSettings.OPTIONS) {
+            if (option.key.equals(key)) {
+                return option;
+            }
+        }
+        throw new IllegalArgumentException(key);
+    }
+
+    /** "1: 75/40" (turning/drifting), or "1: empty". */
+    private String steerProfileText(int slot) {
+        int turn = steerProfiles().getInt("turn" + slot, 0);
+        if (turn == 0) {
+            return slot + ": " + t("empty", "kosong");
+        }
+        return slot + ": " + turn + "/" + steerProfiles().getInt("drift" + slot, 0);
+    }
+
+    private void nextSteerProfile() {
+        int slot = (activeSteerProfile() % 3) + 1;
+        steerProfiles().edit().putInt("active", slot).apply();
+        // An empty slot leaves the current values, ready to be saved into it.
+        if (steerProfiles().getInt("turn" + slot, 0) != 0) {
+            settings.set(optionFor("josjis_turn"), steerProfiles().getInt("turn" + slot, 75));
+            settings.set(optionFor("josjis_drift"), steerProfiles().getInt("drift" + slot, 40));
+            settings.save();
+            refreshOptionButtons();
+        }
+        updateDebugRows();
+    }
+
+    /** Saves the current values and writes all three slots to the Josjis log. */
+    private void saveSteerProfile() {
+        int slot = activeSteerProfile();
+        steerProfiles().edit()
+                .putInt("turn" + slot, settings.get(optionFor("josjis_turn")))
+                .putInt("drift" + slot, settings.get(optionFor("josjis_drift")))
+                .apply();
+        updateDebugRows();
+
+        StringBuilder line = new StringBuilder("=== profil belok (biasa/ngepot) ")
+                .append(new java.util.Date()).append(" dipakai=").append(slot);
+        for (int i = 1; i <= 3; i++) {
+            line.append(" | ").append(steerProfileText(i));
+        }
+        File file = new File(getExternalFilesDir(null), CTRTouchOverlay.JOSJIS_LOG);
+        try (java.io.FileWriter out = new java.io.FileWriter(file, true)) {
+            out.write(line.append('\n').toString());
+            toast(t("Profile saved.", "Profil tersimpan."));
+        } catch (IOException e) {
+            toast(t("Saved, but the log could not be written.",
+                    "Tersimpan, tapi log gagal ditulis."));
+        }
     }
 
     private File getDebugLog() {

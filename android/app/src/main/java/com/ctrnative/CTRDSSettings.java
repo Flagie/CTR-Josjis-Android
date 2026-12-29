@@ -132,6 +132,13 @@ final class CTRDSSettings {
         new Option("debug_no_heat", "Test: no heat haze",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
 
+        new Option("josjis_turn", "Soft steering: turning",
+                new int[] { 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100 },
+                new String[] { "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%" }, 75),
+        new Option("josjis_drift", "Soft steering: drifting",
+                new int[] { 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100 },
+                new String[] { "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%" }, 40),
+
         new Option("hd_art", "Upscaled 2D art",
                 new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
 
