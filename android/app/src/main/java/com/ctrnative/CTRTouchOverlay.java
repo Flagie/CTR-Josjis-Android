@@ -370,9 +370,99 @@ public class CTRTouchOverlay extends View {
     }
 
     private void logTouch(String what, MotionEvent event, int index) {
-        fileLog(String.format(java.util.Locale.US, "%s #%d x=%.2f y=%.2f", what,
-                event.getPointerId(index), event.getX(index) / getWidth(),
-                event.getY(index) / getHeight()));
+        final Mark mark = heldMark(event.getPointerId(index));
+        fileLog(String.format(java.util.Locale.US, "%s no=%d #%d x=%.2f y=%.2f", what,
+                mark == null ? 0 : mark.number, event.getPointerId(index),
+                event.getX(index) / getWidth(), event.getY(index) / getHeight()));
+    }
+
+    // Numbered circles where the screen was touched, matching "no=" in the log.
+    private static final long MARK_MS = 2000;
+    private static final class Mark {
+        int number;
+        int id;
+        float x;
+        float y;
+        long upAt = -1;     // -1 while the finger is down
+        String role = "";
+    }
+    private final java.util.ArrayList<Mark> marks = new java.util.ArrayList<>();
+    private int touchNumber = 0;
+
+    private void addMark(int id, float x, float y) {
+        if (!debugOn) {
+            return;
+        }
+        endMarks(id, "batal");     // an id is reused once its finger is gone
+        final Mark mark = new Mark();
+        mark.number = ++touchNumber;
+        mark.id = id;
+        mark.x = x;
+        mark.y = y;
+        marks.add(mark);
+    }
+
+    private Mark heldMark(int id) {
+        for (Mark mark : marks) {
+            if (mark.id == id && mark.upAt < 0) {
+                return mark;
+            }
+        }
+        return null;
+    }
+
+    private String roleOf(int id) {
+        if (id == steerId) return steerDir < 0 ? "BELOK KIRI" : "BELOK KANAN";
+        if (id == tapId) return "TAP";
+        if (id == skillLeftId || id == skillRightId) return "SKILL";
+        if (id == brakeId) return "REM";
+        if (id == pauseId) return "START";
+        return "diabaikan";
+    }
+
+    /** Fixes the label of a lifted finger (id < 0: all of them). */
+    private void endMarks(int id, String role) {
+        for (Mark mark : marks) {
+            if (mark.upAt < 0 && (id < 0 || mark.id == id)) {
+                mark.upAt = android.os.SystemClock.uptimeMillis();
+                mark.role = role;
+            }
+        }
+    }
+
+    private void drawMarks(Canvas canvas) {
+        final long now = android.os.SystemClock.uptimeMillis();
+        final float radius = getHeight() * 0.055f;
+        final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        text.setColor(Color.WHITE);
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setFakeBoldText(true);
+        text.setShadowLayer(3f, 0f, 0f, Color.BLACK);
+
+        for (int i = marks.size() - 1; i >= 0; i--) {
+            if (marks.get(i).upAt >= 0 && now - marks.get(i).upAt > MARK_MS) {
+                marks.remove(i);
+            }
+        }
+        boolean fading = false;
+        for (Mark mark : marks) {
+            final boolean held = mark.upAt < 0;
+            fading |= !held;
+            final String role = held ? roleOf(mark.id) : mark.role;
+            int color = 0xFF9A9A9A;                          // ignored or other
+            if (role.startsWith("BELOK")) color = 0xFFFF963C;
+            if (role.startsWith("NOS") || role.equals("TAP")) color = 0xFF2FA8FF;
+            disc.setColor((color & 0x00FFFFFF) | (held ? 0xE6000000 : 0x80000000));
+            canvas.drawCircle(mark.x, mark.y, radius, disc);
+            text.setTextSize(radius);
+            canvas.drawText(String.valueOf(mark.number), mark.x, mark.y + radius * 0.35f, text);
+            text.setTextSize(radius * 0.55f);
+            canvas.drawText(role, mark.x, mark.y - radius * 1.25f, text);
+        }
+        if (fading) {
+            postInvalidateDelayed(100);
+        }
     }
 
     private void logState() {
@@ -453,6 +543,7 @@ public class CTRTouchOverlay extends View {
             return;
         }
         release(-1);
+        marks.clear();
         racing = now;
         debugEvent(now ? "balapan mulai" : "balapan berhenti");
         push();
@@ -796,6 +887,7 @@ public class CTRTouchOverlay extends View {
             drawDriving(canvas);
             if (debugOn) {
                 drawDebug(canvas);
+                drawMarks(canvas);
             }
             return;
         }
@@ -951,6 +1043,7 @@ public class CTRTouchOverlay extends View {
             final int index = event.getActionIndex();
             final boolean log = driving();
             if (log) {
+                addMark(event.getPointerId(index), event.getX(index), event.getY(index));
                 logTouch("sentuh", event, index);
             }
             claim(event.getPointerId(index), event.getX(index), event.getY(index));
@@ -1000,8 +1093,11 @@ public class CTRTouchOverlay extends View {
                     logTouch("angkat", event, event.getActionIndex());
                 }
             }
+            final String role = id < 0 ? "batal" : roleOf(id);
+            final int nosBefore = nitro;
             release(id);
             if (log) {
+                endMarks(id, role.equals("TAP") && nitro > nosBefore ? "NOS " + nitro : role);
                 logState();
             }
             break;
