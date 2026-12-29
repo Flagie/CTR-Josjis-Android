@@ -566,7 +566,7 @@ internal void Ctrds_AdjustSetting(int delta)
 		break;
 
 	case CTRDS_SET_SMOOTH_GEOMETRY:
-		g_ctrds.smoothGeometry = !g_ctrds.smoothGeometry;
+		g_ctrds.smoothGeometry = (g_ctrds.smoothGeometry + 1) % 3;
 		break;
 
 	case CTRDS_SET_EXIT_GAME:
@@ -663,7 +663,7 @@ internal void Ctrds_FormatSetting(int row, char *line, size_t size)
 		snprintf(line, size, "%s SKIP HINTS  %s", marker, g_ctrds.skipHints ? "ON" : "OFF");
 		break;
 	case CTRDS_SET_SMOOTH_GEOMETRY:
-		snprintf(line, size, "%s SMOOTH GEOMETRY  %s", marker, g_ctrds.smoothGeometry ? "ON" : "OFF");
+		snprintf(line, size, "%s SMOOTH GEOMETRY  %s", marker, g_ctrds.smoothGeometry == 2 ? "NEAR" : (g_ctrds.smoothGeometry ? "FAR" : "OFF"));
 		break;
 	case CTRDS_SET_EXIT_GAME:
 		snprintf(line, size, "%s EXIT GAME", marker);

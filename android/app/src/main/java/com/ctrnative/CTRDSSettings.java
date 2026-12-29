@@ -145,6 +145,9 @@ final class CTRDSSettings {
         new Option("increase_draw_distance", "Draw distance",
                 new int[] { 0, 1 }, new String[] { "Normal", "Far" }, 0),
 
+        new Option("smooth_geometry", "Smooth geometry",
+                new int[] { 0, 2, 1 }, new String[] { "Off", "Near", "Far" }, 0),
+
         new Option("speed_stat_multiplier", "Speed", SPEED_VALUES, percentNames(SPEED_VALUES), 100),
         new Option("turn_stat_multiplier", "Turn", TURN_VALUES, percentNames(TURN_VALUES), 100),
         new Option("jump_stat_multiplier", "Jump", JUMP_VALUES, percentNames(JUMP_VALUES), 100),

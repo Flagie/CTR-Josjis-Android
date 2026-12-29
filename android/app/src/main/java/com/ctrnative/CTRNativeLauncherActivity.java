@@ -316,9 +316,10 @@ public final class CTRNativeLauncherActivity extends Activity {
         title.setGravity(Gravity.START);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD_ITALIC);
         page.addView(title, stacked(2));
-        TextView subtitle = makeText(getString(R.string.launcher_subtitle), 14.0f, COLOR_MUTED);
-        subtitle.setGravity(Gravity.START);
-        page.addView(subtitle, stacked(18));
+        LinearLayout.LayoutParams badge = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        badge.bottomMargin = dp(14);
+        page.addView(goldBadge("Port From Flagie"), badge);
 
         LinearLayout disc = new LinearLayout(this);
         disc.setOrientation(LinearLayout.VERTICAL);
@@ -443,7 +444,8 @@ public final class CTRNativeLauncherActivity extends Activity {
         { "Skip intro", "Lewati intro" }, { "Skip hints", "Lewati petunjuk" },
         { "Off", "Mati" }, { "On", "Nyala" }, { "Unlimited", "Tanpa batas" },
         { "Auto", "Otomatis" }, { "Always", "Selalu" }, { "Never", "Tidak pernah" },
-        { "Far", "Jauh" }, { "Debug mode", "Mode debug" },
+        { "Far", "Jauh" }, { "Near", "Dekat" },
+        { "Smooth geometry", "Geometri halus" }, { "Debug mode", "Mode debug" },
         { "Test: magenta background", "Tes: latar ungu" },
         { "Test: no screen-as-texture", "Tes: tanpa layar jadi tekstur" },
         { "Test: no heat haze", "Tes: matikan uap panas" },
@@ -480,7 +482,8 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     /** Which ctrds.cfg keys each tab shows (before Data). */
     private static final String[][] TAB_KEYS = {
-        { "internal_scale", "target_fps", "aspect_mode", "show_fps", "increase_draw_distance" },
+        { "internal_scale", "target_fps", "aspect_mode", "show_fps", "increase_draw_distance",
+                "smooth_geometry" },
         { "fxaa", "crt", "dither", "hd_art",
                 "debug_mode", "debug_magenta", "debug_no_feedback",
                 "debug_no_heat" },
@@ -803,6 +806,63 @@ public final class CTRNativeLauncherActivity extends Activity {
         return frame;
     }
 
+    /** Gold badge with a glow and a highlight that slowly sweeps across it. */
+    private TextView goldBadge(String text) {
+        final android.graphics.Matrix sweep = new android.graphics.Matrix();
+        final TextView badge = new TextView(this) {
+            private android.graphics.LinearGradient gold;
+            private final android.animation.ValueAnimator animator =
+                    android.animation.ValueAnimator.ofFloat(0f, 1f);
+
+            @Override
+            protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+                super.onSizeChanged(w, h, oldW, oldH);
+                gold = new android.graphics.LinearGradient(0, 0, w, h,
+                        new int[] { 0xFFB8860B, 0xFFFFD700, 0xFFFFF6C2, 0xFFFFD700, 0xFFB8860B },
+                        null, android.graphics.Shader.TileMode.MIRROR);
+                getPaint().setShader(gold);
+            }
+
+            @Override
+            protected void onAttachedToWindow() {
+                super.onAttachedToWindow();
+                animator.setDuration(4000);
+                animator.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                animator.setInterpolator(new android.view.animation.LinearInterpolator());
+                animator.removeAllUpdateListeners();
+                animator.addUpdateListener(a -> {
+                    if (gold != null) {
+                        // Two widths is one full mirrored period, so the loop is seamless.
+                        sweep.setTranslate((Float) a.getAnimatedValue() * getWidth() * 2f, 0);
+                        gold.setLocalMatrix(sweep);
+                        invalidate();
+                    }
+                });
+                animator.start();
+            }
+
+            @Override
+            protected void onDetachedFromWindow() {
+                animator.cancel();
+                super.onDetachedFromWindow();
+            }
+        };
+        badge.setText(text);
+        badge.setTextSize(17.0f);
+        badge.setTypeface(android.graphics.Typeface.DEFAULT,
+                android.graphics.Typeface.BOLD_ITALIC);
+        badge.setPadding(dp(16), dp(6), dp(18), dp(6));
+        badge.getPaint().setShadowLayer(dp(6), 0, 0, 0xCCFFC400);
+
+        android.graphics.drawable.GradientDrawable frame =
+                new android.graphics.drawable.GradientDrawable();
+        frame.setColor(0xB3000000);
+        frame.setCornerRadius(dp(20));
+        frame.setStroke(dp(2), 0xFFFFD700);
+        badge.setBackground(frame);
+        return badge;
+    }
+
     private void addControlRows(LinearLayout rows) {
         Button map = addActionRow(rows, t("Gamepad mapping", "Mapping gamepad"), t("Set", "Atur"));
         map.setOnClickListener(view -> CTRGamepadMapping.show(this, new File(getAssetDirectory(), "padmap.cfg")));
@@ -919,7 +979,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         updateHomeLogButton();
         if (discLine != null) {
             discLine.setText(valid ? "\u2713 " + discText.getText() : "");
-            discInfo.setVisibility(valid ? View.VISIBLE : View.GONE);
+            discInfo.setVisibility(View.GONE);
         }
 
         // Once a disc is in, the picker is out of the way (it moves to settings).

@@ -339,7 +339,8 @@ internal int GTE_RotTransPers(int idx, int lm)
 		double dx = 0.0;
 		double dy = 0.0;
 
-		if (zv >= (h * 0.5))
+		// smooth_geometry=2 (NEAR) leaves far vertices on their PSX pixel.
+		if ((zv >= (h * 0.5)) && ((g_ctrds.smoothGeometry != 2) || (zv < (h * 8.0))))
 		{
 			const double xv = ((double)((s64)C2_TRX << 12) + (double)C2_R11 * (double)VX(idx) + (double)C2_R12 * (double)VY(idx) +
 			                   (double)C2_R13 * (double)VZ(idx)) / 4096.0;
