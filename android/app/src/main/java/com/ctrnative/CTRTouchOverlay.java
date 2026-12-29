@@ -125,6 +125,13 @@ public class CTRTouchOverlay extends View {
     private int steerDir;          // -1 left, +1 right
     private int tapId = -1;        // finger on the other half
     private int nitro;             // taps in this steering hold: 1 small, 2 medium, 3 big
+    // Minimum gap between two nos. Kept across releases, so lifting and holding
+    // again cannot be used to skip the wait.
+    private static final long NOS_GAP_MS = 500;
+    private long lastNosAt = 0;
+    // Fingers that lost the steering but are still on the glass: they do nothing
+    // until lifted, so ACTION_MOVE cannot claim them again as a nitro tap.
+    private final java.util.HashSet<Integer> spentIds = new java.util.HashSet<>();
     private int skillLeftId = -1;
     private int skillRightId = -1;
     private int brakeId = -1;
@@ -155,11 +162,25 @@ public class CTRTouchOverlay extends View {
                 return;
             }
             if (tapId < 0 && side != steerDir) {
-                tapId = id;
                 if (nitro >= 3) {
-                    debugEvent("nos habis, lepas dulu");
+                    // Fourth press: this side takes over the steering at once,
+                    // even if the old finger has not been lifted.
+                    spentIds.add(steerId);
+                    steerId = id;
+                    steerDir = side;
+                    nitro = 0;
+                    debugEvent("pindah belok " + (side < 0 ? "kiri" : "kanan"));
+                    buzz(getContext());
                     return;
                 }
+                tapId = id;
+                final long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastNosAt < NOS_GAP_MS) {
+                    // Too soon: no nos, and the tier is not used up.
+                    debugEvent("nos terlalu cepat");
+                    return;
+                }
+                lastNosAt = now;
                 nitro++;
                 try {
                     CTRNativeActivity.nativeJosjisBoost(nitro);
@@ -179,12 +200,24 @@ public class CTRTouchOverlay extends View {
         if (steerId >= 0 && (id < 0 || id == steerId)) {
             debugEvent(id < 0 ? "semua sentuhan dibatalkan" : "lepas belok");
         }
-        if (id < 0 || id == steerId) {
+        if (id >= 0 && id == steerId && tapId >= 0) {
+            // The other finger is still down: it takes over the steering.
+            steerId = tapId;
+            steerDir = -steerDir;
+            tapId = -1;
+            nitro = 0;
+            debugEvent("pindah belok " + (steerDir < 0 ? "kiri" : "kanan"));
+        } else if (id < 0 || id == steerId) {
             steerId = -1;
             nitro = 0;
         }
         if (id < 0 || id == tapId) {
             tapId = -1;
+        }
+        if (id < 0) {
+            spentIds.clear();
+        } else {
+            spentIds.remove(id);
         }
         if (id < 0 || id == skillLeftId) skillLeftId = -1;
         if (id < 0 || id == skillRightId) skillRightId = -1;
@@ -194,7 +227,7 @@ public class CTRTouchOverlay extends View {
 
     private boolean isDrivingPointer(int id) {
         return id == steerId || id == tapId || id == skillLeftId || id == skillRightId
-                || id == brakeId || id == pauseId;
+                || id == brakeId || id == pauseId || spentIds.contains(id);
     }
 
     private void drawDriving(Canvas canvas) {
