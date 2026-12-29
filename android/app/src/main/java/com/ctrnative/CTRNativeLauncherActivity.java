@@ -84,6 +84,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
         settings = new CTRDSSettings(getConfigFile());
         applyHouseDefaults();
+        applyJosjisOffDefault();
         buildLauncherView();
     }
 
@@ -912,6 +913,12 @@ public final class CTRNativeLauncherActivity extends Activity {
             steer.setText(josjisSteerLabel());
         });
 
+        Button tap = addActionRow(rows, t("Josjis tap", "Tap Josjis"), josjisTapLabel());
+        tap.setOnClickListener(view -> {
+            CTRTouchOverlay.setJosjisDriftFirst(this, !CTRTouchOverlay.josjisDriftFirst(this));
+            tap.setText(josjisTapLabel());
+        });
+
         Button pad = addActionRow(rows, t("With gamepad", "Saat gamepad terhubung"), padUiLabel());
         pad.setOnClickListener(view -> {
             CTRTouchOverlay.setMenuButtonWithPad(this,
@@ -946,11 +953,25 @@ public final class CTRNativeLauncherActivity extends Activity {
             return; // try again next start
         }
 
-        CTRTouchOverlay.setAutoDrive(this, true);
         CTRTouchOverlay.setJosjisSteer(this, 2); // soft
         CTRTouchOverlay.setShockLevel(this, 1); // light
         CTRTouchOverlay.setMenuButtonWithPad(this, false); // hide everything
         prefs.edit().putBoolean("house_defaults_1", true).apply();
+    }
+
+    private String josjisTapLabel() {
+        return CTRTouchOverlay.josjisDriftFirst(this)
+                ? t("Drift, then nos", "Ngepot, lalu nos") : t("Nos", "Nos langsung");
+    }
+
+    /** Josjis Movement ships off; switched off once on installs that had it on. */
+    private void applyJosjisOffDefault() {
+        android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
+        if (prefs.getBoolean("josjis_off_1", false)) {
+            return;
+        }
+        CTRTouchOverlay.setAutoDrive(this, false);
+        prefs.edit().putBoolean("josjis_off_1", true).apply();
     }
 
     private String josjisDebugLabel() {

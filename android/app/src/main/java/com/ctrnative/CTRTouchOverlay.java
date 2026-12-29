@@ -107,7 +107,7 @@ public class CTRTouchOverlay extends View {
     // Experimental: the kart accelerates by itself and two buttons steer.
     static boolean autoDrive(Context context) {
         return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                .getBoolean("auto_drive", true);
+                .getBoolean("auto_drive", false);
     }
 
     static void setAutoDrive(Context context, boolean on) {
@@ -136,6 +136,19 @@ public class CTRTouchOverlay extends View {
     private int skillRightId = -1;
     private int brakeId = -1;
     private int pauseId = -1;
+
+    private boolean driftFirst;    // option: the first tap drifts, later taps are nos
+    private boolean drifting;      // R1 held until the steering finger lets go
+
+    static boolean josjisDriftFirst(Context context) {
+        return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .getBoolean("josjis_drift_first", false);
+    }
+
+    static void setJosjisDriftFirst(Context context, boolean on) {
+        context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .edit().putBoolean("josjis_drift_first", on).apply();
+    }
 
     private void layoutDriving(int w, int h) {
         skillLeft.set(w * 0.06f, h * 0.05f, w * 0.18f, h * 0.19f);
@@ -169,6 +182,7 @@ public class CTRTouchOverlay extends View {
                     steerId = id;
                     steerDir = side;
                     nitro = 0;
+                    drifting = false;
                     debugEvent("pindah belok " + (side < 0 ? "kiri" : "kanan"));
                     buzz(getContext());
                     return;
@@ -185,6 +199,11 @@ public class CTRTouchOverlay extends View {
     }
 
     private void fireNos() {
+        if (driftFirst && !drifting) {
+            drifting = true;
+            debugEvent("ngepot");
+            return;
+        }
         final long now = android.os.SystemClock.uptimeMillis();
         if (now - lastNosAt < NOS_GAP_MS) {
             // Too soon: no nos, and the tier is not used up.
@@ -216,10 +235,12 @@ public class CTRTouchOverlay extends View {
             steerDir = -steerDir;
             tapId = -1;
             nitro = 0;
+            drifting = false;
             debugEvent("pindah belok " + (steerDir < 0 ? "kiri" : "kanan"));
         } else if (id < 0 || id == steerId) {
             steerId = -1;
             nitro = 0;
+            drifting = false;
         }
         if (id < 0 || id == tapId) {
             tapId = -1;
@@ -558,6 +579,7 @@ public class CTRTouchOverlay extends View {
         marks.clear();
         autoDriveOn = autoDrive(getContext());
         steerMode = josjisSteer(getContext());
+        driftFirst = josjisDriftFirst(getContext());
         push();
         invalidate();
     }
@@ -795,6 +817,7 @@ public class CTRTouchOverlay extends View {
         setClickable(false);
         autoDriveOn = autoDrive(context);
         steerMode = josjisSteer(context);
+        driftFirst = josjisDriftFirst(context);
         debugOn = josjisDebug(context);
 
         fill.setStyle(Paint.Style.FILL);
@@ -1289,6 +1312,7 @@ public class CTRTouchOverlay extends View {
             } else {
                 mask &= ~BTN_CROSS;
             }
+            if (drifting && steerId >= 0) mask &= ~BTN_R1;
             if (skillLeftId >= 0 || skillRightId >= 0) mask &= ~BTN_CIRCLE;
             if (pauseId >= 0) mask &= ~BTN_START;
             if (steerId >= 0) {
