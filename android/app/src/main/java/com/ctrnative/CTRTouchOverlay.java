@@ -152,6 +152,7 @@ public class CTRTouchOverlay extends View {
             if (steerId < 0) {
                 steerId = id;
                 steerDir = side;
+                debugEvent("tahan " + (side < 0 ? "kiri" : "kanan"));
                 return;
             }
             if (tapId < 0 && side != steerDir) {
@@ -162,7 +163,9 @@ public class CTRTouchOverlay extends View {
                 } else {
                     drifting = true;
                 }
+                debugEvent(boosting ? "tap turbo" : "tap drift");
             } else {
+                debugEvent("sentuhan diabaikan");
                 return;
             }
         }
@@ -170,6 +173,9 @@ public class CTRTouchOverlay extends View {
     }
 
     private void releaseDriving(int id) {
+        if (steerId >= 0 && (id < 0 || id == steerId)) {
+            debugEvent(id < 0 ? "semua sentuhan dibatalkan" : "lepas belok");
+        }
         if (id < 0 || id == steerId) {
             steerId = -1;
             drifting = false;
@@ -229,6 +235,82 @@ public class CTRTouchOverlay extends View {
         canvas.drawPath(path, fill);
     }
 
+    static boolean josjisDebug(Context context) {
+        return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .getBoolean("josjis_debug", false);
+    }
+
+    static void setJosjisDebug(Context context, boolean on) {
+        context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .edit().putBoolean("josjis_debug", on).apply();
+    }
+
+    // Debug panel: live state plus the last few changes, so one screenshot
+    // shows what led to a bug.
+    private boolean debugOn = false;
+    private static final int DEBUG_LINES = 8;
+    private final java.util.ArrayDeque<String> debugLog = new java.util.ArrayDeque<>();
+    private long debugStart = 0;
+
+    private void debugEvent(String what) {
+        if (!debugOn || !autoDriveOn) {
+            return;
+        }
+        final long now = android.os.SystemClock.uptimeMillis();
+        if (debugStart == 0) {
+            debugStart = now;
+        }
+        final String line = String.format(java.util.Locale.US, "%.2f %s",
+                (now - debugStart) / 1000f, what);
+        debugLog.addLast(line);
+        while (debugLog.size() > DEBUG_LINES) {
+            debugLog.removeFirst();
+        }
+        android.util.Log.i("JOSJIS", line);
+        invalidate();
+    }
+
+    /** The buttons currently sent to the game, by name. */
+    private static String pressed(int mask) {
+        final int[] bits = { BTN_CROSS, BTN_SQUARE, BTN_CIRCLE, BTN_R1, BTN_L1,
+                BTN_LEFT, BTN_RIGHT, BTN_START };
+        final String[] names = { "X", "REM", "O", "R1", "L1", "KIRI", "KANAN", "START" };
+        final StringBuilder out = new StringBuilder();
+        for (int i = 0; i < bits.length; i++) {
+            if ((mask & bits[i]) == 0) {
+                out.append(names[i]).append(' ');
+            }
+        }
+        return out.length() == 0 ? "-" : out.toString().trim();
+    }
+
+    private void drawDebug(Canvas canvas) {
+        final float size = getHeight() * 0.030f;
+        final float x = getWidth() * 0.20f;
+        float y = getHeight() * 0.24f;
+
+        final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        text.setTextSize(size);
+        text.setColor(Color.WHITE);
+        text.setTypeface(android.graphics.Typeface.MONOSPACE);
+        text.setShadowLayer(3f, 0f, 0f, Color.BLACK);
+
+        final Paint back = new Paint();
+        back.setColor(Color.argb(140, 0, 0, 0));
+        canvas.drawRect(x - size * 0.5f, y - size * 1.2f, x + size * 24f,
+                y + size * 1.25f * (DEBUG_LINES + 2), back);
+
+        canvas.drawText("JOSJIS balap=" + (racing ? "ya" : "tidak")
+                + " belok=" + (steerId < 0 ? "-" : steerDir < 0 ? "kiri" : "kanan")
+                + " drift=" + (drifting ? 1 : 0) + " turbo=" + (boosting ? 1 : 0), x, y, text);
+        y += size * 1.25f;
+        canvas.drawText("kirim: " + pressed(lastMask), x, y, text);
+        for (String line : debugLog) {
+            y += size * 1.25f;
+            canvas.drawText(line, x, y, text);
+        }
+    }
+
     private boolean autoDriveOn = false;
     private boolean racing = false;
 
@@ -243,6 +325,7 @@ public class CTRTouchOverlay extends View {
         }
         release(-1);
         racing = now;
+        debugEvent(now ? "balapan mulai" : "balapan berhenti");
         push();
         invalidate();
     }
@@ -467,6 +550,7 @@ public class CTRTouchOverlay extends View {
         setFocusable(false);
         setClickable(false);
         autoDriveOn = autoDrive(context);
+        debugOn = josjisDebug(context);
 
         fill.setStyle(Paint.Style.FILL);
         ring.setStyle(Paint.Style.STROKE);
@@ -581,6 +665,9 @@ public class CTRTouchOverlay extends View {
 
         if (driving()) {
             drawDriving(canvas);
+            if (debugOn) {
+                drawDebug(canvas);
+            }
             return;
         }
 
@@ -937,6 +1024,9 @@ public class CTRTouchOverlay extends View {
             lastMask = mask;
             lastX = ax;
             lastY = ay;
+            if (driving()) {
+                debugEvent("> " + pressed(mask));
+            }
 
             try {
                 CTRNativeActivity.nativeTouchInput(mask, ax, ay);
