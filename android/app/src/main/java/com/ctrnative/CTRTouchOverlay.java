@@ -124,6 +124,11 @@ public class CTRTouchOverlay extends View {
     private int steerId = -1;
     private int steerDir;          // -1 left, +1 right
     private int tapId = -1;        // finger on the other half
+    // Both halves touched almost at once is a hop, not steering or a tap.
+    private static final long JUMP_GAP_MS = 80;
+    private static final long JUMP_HOLD_MS = 120;
+    private long steerDownAt = 0;
+    private long jumpUntil = 0;
     private int nitro;             // taps in this steering hold: 1 small, 2 medium, 3 big
     // Minimum gap between two nos. Kept across releases, so lifting and holding
     // again cannot be used to skip the wait.
@@ -171,10 +176,16 @@ public class CTRTouchOverlay extends View {
             if (steerId < 0) {
                 steerId = id;
                 steerDir = side;
+                steerDownAt = android.os.SystemClock.uptimeMillis();
                 debugEvent("tahan " + (side < 0 ? "kiri" : "kanan"));
                 return;
             }
             if (tapId < 0 && side != steerDir) {
+                final long now = android.os.SystemClock.uptimeMillis();
+                if (nitro == 0 && now - steerDownAt < JUMP_GAP_MS) {
+                    jump(id, now);
+                    return;
+                }
                 if (nitro >= 3) {
                     // Fourth press: this side takes over the steering at once,
                     // even if the old finger has not been lifted.
@@ -195,6 +206,19 @@ public class CTRTouchOverlay extends View {
                 return;
             }
         }
+        buzz(getContext());
+    }
+
+    /** Hop: both fingers do nothing more until lifted, and R1 is pulsed. */
+    private void jump(int id, long now) {
+        spentIds.add(steerId);
+        spentIds.add(id);
+        steerId = -1;
+        drifting = false;
+        jumpUntil = now + JUMP_HOLD_MS;
+        // Send the release of R1 even if no finger moves afterwards.
+        postDelayed(this::push, JUMP_HOLD_MS + 10);
+        debugEvent("lompat");
         buzz(getContext());
     }
 
@@ -1308,13 +1332,17 @@ public class CTRTouchOverlay extends View {
         if (driving()) {
             // Gas is held for the player; braking lets go of it.
             if (brakeId >= 0) {
+                // Brake plus "down" slows the kart and then backs it up.
                 mask &= ~BTN_SQUARE;
+                mask &= ~BTN_DOWN;
+                ay = 32767;
             } else {
                 mask &= ~BTN_CROSS;
             }
             if (drifting && steerId >= 0) mask &= ~BTN_R1;
             if (skillLeftId >= 0 || skillRightId >= 0) mask &= ~BTN_CIRCLE;
             if (pauseId >= 0) mask &= ~BTN_START;
+            if (android.os.SystemClock.uptimeMillis() < jumpUntil) mask &= ~BTN_R1;
             if (steerId >= 0) {
                 mask &= ~(steerDir < 0 ? BTN_LEFT : BTN_RIGHT);
                 ax = steerDir * 32767;
