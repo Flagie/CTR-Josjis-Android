@@ -1,5 +1,5 @@
-#include "ctrds.h"
 #include <common.h>
+#include "ctrds.h"
 
 
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x80044ef8-0x80044f90.
