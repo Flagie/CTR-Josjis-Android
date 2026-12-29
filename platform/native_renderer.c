@@ -636,7 +636,7 @@ internal void NativeRenderer_UpdatePresentationViewport(void)
 	s_presentAspectW = Ctrds_AspectW();
 	s_presentAspectH = Ctrds_AspectH();
 
-	if ((g_windowWidth <= 0) || (g_windowHeight <= 0) || (s_presentAspectW <= 0) || (s_presentAspectH <= 0))
+	if ((g_windowWidth <= 0) || (g_windowHeight <= 0) || (s_presentAspectW <= 0) || (s_presentAspectH <= 0) || (g_ctrds.stretchScreen != 0))
 	{
 		s_presentViewport.x = 0;
 		s_presentViewport.y = 0;

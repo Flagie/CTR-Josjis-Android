@@ -355,6 +355,13 @@ internal int GTE_RotTransPers(int idx, int lm)
 				dx = 0.0;
 				dy = 0.0;
 			}
+
+			// Soft and medium move the vertex only part of the way.
+			if ((g_ctrds.smoothStrength == 1) || (g_ctrds.smoothStrength == 2))
+			{
+				dx *= (double)g_ctrds.smoothStrength / 3.0;
+				dy *= (double)g_ctrds.smoothStrength / 3.0;
+			}
 		}
 
 		Pgxp_PushVertex(C2_SX2, C2_SY2, (float)((zv < (h * 0.5)) ? (h * 0.5) : zv), (float)dx, (float)dy, (int)(u16)C2_SZ3);

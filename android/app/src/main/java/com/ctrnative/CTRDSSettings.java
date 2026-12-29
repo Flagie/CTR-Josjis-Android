@@ -148,6 +148,11 @@ final class CTRDSSettings {
         new Option("smooth_geometry", "Smooth geometry",
                 new int[] { 0, 2, 1 }, new String[] { "Off", "Near", "Far" }, 2),
 
+        new Option("smooth_strength", "Smooth geometry",
+                new int[] { 1, 2, 3 }, new String[] { "Soft", "Medium", "Strong" }, 3),
+        new Option("stretch_screen", "Stretch",
+                new int[] { 0, 1 }, new String[] { "Off", "On" }, 0),
+
         new Option("speed_stat_multiplier", "Speed", SPEED_VALUES, percentNames(SPEED_VALUES), 100),
         new Option("turn_stat_multiplier", "Turn", TURN_VALUES, percentNames(TURN_VALUES), 100),
         new Option("jump_stat_multiplier", "Jump", JUMP_VALUES, percentNames(JUMP_VALUES), 100),

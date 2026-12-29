@@ -237,6 +237,14 @@ struct CtrdsLayout
 	// pixel, which removes the polygon jitter. Off by default.
 	int smoothGeometry;
 
+	// How much of the sub-pixel correction is applied: 1 soft, 2 medium,
+	// 3 strong (all of it). Only used while smoothGeometry is not 0.
+	int smoothStrength;
+
+	// Fill the whole panel with the picture instead of keeping the chosen
+	// ratio with bars. 0 off.
+	int stretchScreen;
+
 	int hdArt;
 
 	int hdLog;

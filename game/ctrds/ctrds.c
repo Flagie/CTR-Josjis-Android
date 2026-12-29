@@ -92,6 +92,8 @@ struct CtrdsLayout g_ctrds = {
     .primReject = 1,
     .pgxpTextures = 1,
     .smoothGeometry = 0,
+    .smoothStrength = 3,
+    .stretchScreen = 0,
     .hdArt = 1,
     .hdLog = 0,
     .hdDump = 0,
@@ -381,6 +383,8 @@ void Ctrds_SaveConfig(void)
 	fprintf(f, "dither=%d\n", g_ctrds.dither);
 	fprintf(f, "pgxp_textures=%d\n", g_ctrds.pgxpTextures);
 	fprintf(f, "smooth_geometry=%d\n", g_ctrds.smoothGeometry);
+	fprintf(f, "smooth_strength=%d\n", g_ctrds.smoothStrength);
+	fprintf(f, "stretch_screen=%d\n", g_ctrds.stretchScreen);
 	fprintf(f, "aspect_mode=%d\n", g_ctrds.aspectMode);
 	fprintf(f, "aspect_w=%d\n", g_ctrds.aspectW);
 	fprintf(f, "aspect_h=%d\n", g_ctrds.aspectH);
@@ -1643,6 +1647,8 @@ void Ctrds_LoadConfig(void)
 			fprintf(f, "# pgxp_textures: perspective-correct textures on 3D geometry (0/1)\n");
 			fprintf(f, "pgxp_textures=%d\n", g_ctrds.pgxpTextures);
 			fprintf(f, "smooth_geometry=%d\n", g_ctrds.smoothGeometry);
+			fprintf(f, "smooth_strength=%d\n", g_ctrds.smoothStrength);
+			fprintf(f, "stretch_screen=%d\n", g_ctrds.stretchScreen);
 			fprintf(f, "# hd_art: use the upscaled art in hd/ instead of the original sprites\n");
 			fprintf(f, "hd_art=%d\n", g_ctrds.hdArt);
 			fprintf(f, "# hd_log: report each HUD icon index as it is drawn, to author hd/ art\n");
@@ -1790,6 +1796,14 @@ void Ctrds_LoadConfig(void)
 		else if (strncmp(line, "smooth_geometry", 15) == 0)
 		{
 			g_ctrds.smoothGeometry = value;
+		}
+		else if (strncmp(line, "smooth_strength", 15) == 0)
+		{
+			g_ctrds.smoothStrength = value;
+		}
+		else if (strncmp(line, "stretch_screen", 14) == 0)
+		{
+			g_ctrds.stretchScreen = value;
 		}
 		else if (strncmp(line, "pgxp_textures", 13) == 0)
 		{

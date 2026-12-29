@@ -449,7 +449,8 @@ public final class CTRNativeLauncherActivity extends Activity {
         { "Skip intro", "Lewati intro" }, { "Skip hints", "Lewati petunjuk" },
         { "Off", "Mati" }, { "On", "Nyala" }, { "Unlimited", "Tanpa batas" },
         { "Auto", "Otomatis" }, { "Always", "Selalu" }, { "Never", "Tidak pernah" },
-        { "Far", "Jauh" }, { "Near", "Dekat" },
+        { "Far", "Jauh" }, { "Near", "Dekat" }, { "Stretch", "Regangkan" },
+        { "Soft", "Halus" }, { "Medium", "Sedang" }, { "Strong", "Kuat" },
         { "Smooth geometry", "Geometri halus" }, { "Debug mode", "Mode debug" },
         { "Test: magenta background", "Tes: latar ungu" },
         { "Test: no screen-as-texture", "Tes: tanpa layar jadi tekstur" },
@@ -487,7 +488,7 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     /** Which ctrds.cfg keys each tab shows (before Data). */
     private static final String[][] TAB_KEYS = {
-        { "internal_scale", "target_fps", "aspect_mode", "show_fps" },
+        { "internal_scale", "target_fps", "aspect_mode", "stretch_screen", "show_fps" },
         { "increase_draw_distance", "smooth_geometry", "fxaa", "crt", "dither", "hd_art" },
         { "touch_controls", "swap_face_buttons" },
         { "speed_stat_multiplier", "turn_stat_multiplier",
@@ -647,7 +648,91 @@ public final class CTRNativeLauncherActivity extends Activity {
         return b;
     }
 
+    private TextView smoothValue;
+    private TextView rangeValue;
+    private int smoothRange = 2; // smooth_geometry: 2 near, 1 far
+
+    private static CTRDSSettings.Option option(String key) {
+        for (CTRDSSettings.Option option : CTRDSSettings.OPTIONS) {
+            if (option.key.equals(key)) {
+                return option;
+            }
+        }
+        throw new IllegalArgumentException(key);
+    }
+
+    /** Off / Soft / Medium / Strong, with Near / Far underneath while it is on. */
+    private void addSmoothRows(LinearLayout rows) {
+        smoothValue = addStepRow(rows, word("Smooth geometry"), direction -> {
+            int level = (smoothLevel() + direction + 4) % 4;
+            settings.set(option("smooth_geometry"), level == 0 ? 0 : smoothRange);
+            if (level != 0) {
+                settings.set(option("smooth_strength"), level);
+            }
+        });
+        rangeValue = addStepRow(rows, t("Range", "Jangkauan"), direction -> {
+            smoothRange = smoothRange == 2 ? 1 : 2;
+            settings.set(option("smooth_geometry"), smoothRange);
+        });
+        refreshSmoothRows();
+    }
+
+    /** 0 off, 1 soft, 2 medium, 3 strong. */
+    private int smoothLevel() {
+        if (settings.get(option("smooth_geometry")) == 0) {
+            return 0;
+        }
+        CTRDSSettings.Option strength = option("smooth_strength");
+        return strength.indexOf(settings.get(strength)) + 1;
+    }
+
+    private void refreshSmoothRows() {
+        if (smoothValue == null) {
+            return;
+        }
+        int range = settings.get(option("smooth_geometry"));
+        if (range != 0) {
+            smoothRange = range;
+        }
+        String[] levels = { "Off", "Soft", "Medium", "Strong" };
+        smoothValue.setText(word(levels[smoothLevel()]));
+        rangeValue.setText(word(smoothRange == 2 ? "Near" : "Far"));
+        ((View) rangeValue.getParent()).setVisibility(range == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private interface Step {
+        void move(int direction);
+    }
+
+    private TextView addStepRow(LinearLayout rows, String label, Step step) {
+        LinearLayout row = makeRow(rows, label);
+        TextView value = new TextView(this);
+        value.setTextColor(Color.WHITE);
+        value.setTextSize(16.0f);
+        value.setGravity(Gravity.CENTER);
+        for (int direction : new int[] { -1, 1 }) {
+            Button button = arrow(direction < 0 ? "\u2039" : "\u203a",
+                    label + (direction < 0 ? t(" previous", " sebelumnya")
+                            : t(" next", " berikutnya")));
+            button.setOnClickListener(view -> {
+                step.move(direction);
+                settings.save();
+                refreshSmoothRows();
+            });
+            if (direction > 0) {
+                row.addView(value, new LinearLayout.LayoutParams(
+                        dp(120), LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            row.addView(button, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
+        return value;
+    }
+
     private void addOptionRow(LinearLayout rows, String key) {
+        if (key.equals("smooth_geometry")) {
+            addSmoothRows(rows);
+            return;
+        }
         for (CTRDSSettings.Option option : CTRDSSettings.OPTIONS) {
             if (!option.key.equals(key)) {
                 continue;
@@ -1043,6 +1128,7 @@ public final class CTRNativeLauncherActivity extends Activity {
     }
 
     private void refreshOptionButtons() {
+        refreshSmoothRows();
         for (TextView value : optionValues) {
             value.setText(word(settings.nameOf((CTRDSSettings.Option) value.getTag())));
         }
