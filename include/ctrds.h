@@ -449,6 +449,7 @@ void Josjis_SetSteerValues(int turn, int drift);
 int Josjis_ScaleSteer(int strength);
 void Josjis_SetAntiSwing(int on);
 int Josjis_AntiSwing(void);
+int Josjis_HeldItem(void);
 void Josjis_Snapshot(char *out, int size);
 
 // The colour a frame starts from; see the note on the definition.

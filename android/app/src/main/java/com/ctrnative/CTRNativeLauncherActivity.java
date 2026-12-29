@@ -50,7 +50,6 @@ public final class CTRNativeLauncherActivity extends Activity {
     private View debugLogRow;
     private View steerSaveRow;
     private View steerProfileRow;
-    private View antiSwingRow;
     private Button antiSwingButton;
     private Button steerProfile;
     /** A memory card file is far smaller than this; anything bigger is not a save. */
@@ -91,6 +90,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         applyHouseDefaults();
         applyJosjisOffDefault();
         applySteerDefault();
+        applyAntiSwingDefault();
         buildLauncherView();
     }
 
@@ -579,14 +579,6 @@ public final class CTRNativeLauncherActivity extends Activity {
                         t("Save", "Simpan"));
                 keep.setOnClickListener(view -> saveSteerProfile());
                 steerSaveRow = (View) keep.getParent();
-                Button swing = addActionRow(rows, "Anti swing",
-                        CTRSteerTuning.antiSwingText(this));
-                swing.setOnClickListener(view -> {
-                    CTRSteerTuning.toggleAntiSwing(this);
-                    swing.setText(CTRSteerTuning.antiSwingText(this));
-                });
-                antiSwingRow = (View) swing.getParent();
-                antiSwingButton = swing;
                 Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
                 log.setOnClickListener(view -> exportDebugLog());
                 debugLogRow = (View) log.getParent();
@@ -818,7 +810,6 @@ public final class CTRNativeLauncherActivity extends Activity {
         debugLogRow.setVisibility(on ? View.VISIBLE : View.GONE);
         steerSaveRow.setVisibility(steer);
         steerProfileRow.setVisibility(steer);
-        antiSwingRow.setVisibility(steer);
         // The popup in the game can change it too.
         antiSwingButton.setText(CTRSteerTuning.antiSwingText(this));
         steerProfile.setText(steerProfileText(CTRSteerTuning.active(this)));
@@ -1061,6 +1052,13 @@ public final class CTRNativeLauncherActivity extends Activity {
             steer.setText(josjisSteerLabel());
         });
 
+        Button swing = addActionRow(rows, "Anti swing", CTRSteerTuning.antiSwingText(this));
+        swing.setOnClickListener(view -> {
+            CTRSteerTuning.toggleAntiSwing(this);
+            swing.setText(CTRSteerTuning.antiSwingText(this));
+        });
+        antiSwingButton = swing;
+
         Button tap = addActionRow(rows, t("Josjis tap", "Tap Josjis"), josjisTapLabel());
         tap.setOnClickListener(view -> {
             CTRTouchOverlay.setJosjisDriftFirst(this, !CTRTouchOverlay.josjisDriftFirst(this));
@@ -1129,6 +1127,17 @@ public final class CTRNativeLauncherActivity extends Activity {
             }
         }
         prefs.edit().putBoolean("steer_9050", true).apply();
+    }
+
+    private void applyAntiSwingDefault() {
+        android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
+        if (prefs.getBoolean("swing_on_1", false)) {
+            return;
+        }
+        if (!CTRSteerTuning.antiSwing(this)) {
+            CTRSteerTuning.toggleAntiSwing(this);
+        }
+        prefs.edit().putBoolean("swing_on_1", true).apply();
     }
 
     private void applyJosjisOffDefault() {

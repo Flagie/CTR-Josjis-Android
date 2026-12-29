@@ -1464,6 +1464,14 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSteer(JN
 	Josjis_SetSteerMode((int)mode);
 }
 
+JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisItem(JNIEnv *env, jclass cls)
+{
+	(void)env;
+	(void)cls;
+
+	return Josjis_HeldItem();
+}
+
 JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisAntiSwing(JNIEnv *env, jclass cls, jint on)
 {
 	(void)env;

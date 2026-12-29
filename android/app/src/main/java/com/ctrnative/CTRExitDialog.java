@@ -91,6 +91,20 @@ final class CTRExitDialog {
         choiceRow.topMargin = Math.round(8 * d);
         body.addView(choice, choiceRow);
 
+        // Anti swing sits with the controls.
+        final Button swing = new Button(a);
+        swing.setText("Anti swing: " + CTRSteerTuning.antiSwingText(a));
+        CTRUi.slant(swing, false);
+        swing.setVisibility(View.GONE);
+        swing.setOnClickListener(v -> {
+            CTRSteerTuning.toggleAntiSwing(a);
+            swing.setText("Anti swing: " + CTRSteerTuning.antiSwingText(a));
+            CTRNativeActivity.nativeJosjisAntiSwing(CTRSteerTuning.antiSwing(a) ? 1 : 0);
+        });
+        LinearLayout.LayoutParams swingRow = new LinearLayout.LayoutParams(-1, Math.round(40 * d));
+        swingRow.topMargin = Math.round(8 * d);
+        body.addView(swing, swingRow);
+
         final Button touch = new Button(a);
         touch.setText("Touchscreen pad");
         final Button josjis = new Button(a);
@@ -106,11 +120,13 @@ final class CTRExitDialog {
         controls.setOnClickListener(v -> {
             single.setVisibility(View.GONE);
             choice.setVisibility(View.VISIBLE);
+            swing.setVisibility(View.VISIBLE);
         });
         View.OnClickListener pick = v -> {
             CTRTouchOverlay.setAutoDrive(a, v == josjis);
             highlight.run();
             choice.setVisibility(View.GONE);
+            swing.setVisibility(View.GONE);
             single.setVisibility(View.VISIBLE);
             onControlsChanged.run();
         };
@@ -237,18 +253,6 @@ final class CTRExitDialog {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.round(40 * d));
         lp.topMargin = Math.round(8 * d);
         panel.addView(save, lp);
-
-        final Button swing = new Button(a);
-        swing.setText("Anti swing: " + CTRSteerTuning.antiSwingText(a));
-        CTRUi.slant(swing, false);
-        swing.setOnClickListener(v -> {
-            CTRSteerTuning.toggleAntiSwing(a);
-            swing.setText("Anti swing: " + CTRSteerTuning.antiSwingText(a));
-            CTRNativeActivity.nativeJosjisAntiSwing(CTRSteerTuning.antiSwing(a) ? 1 : 0);
-        });
-        LinearLayout.LayoutParams swingRow = new LinearLayout.LayoutParams(-1, Math.round(40 * d));
-        swingRow.topMargin = Math.round(8 * d);
-        panel.addView(swing, swingRow);
 
         refresh.run();
         return panel;

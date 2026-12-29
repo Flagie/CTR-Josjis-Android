@@ -285,43 +285,200 @@ public class CTRTouchOverlay extends View {
                 || id == brakeId || id == pauseId || spentIds.contains(id);
     }
 
+    private static final int NO_ITEM = 0xf;
+    private int heldItem = NO_ITEM;
+
+    // What the skill buttons show follows the item box.
+    private final Runnable itemPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (driving()) {
+                int now = NO_ITEM;
+                try {
+                    now = CTRNativeActivity.nativeJosjisItem();
+                } catch (UnsatisfiedLinkError e) {
+                    // Native not loaded yet.
+                }
+                // The roulette keeps spinning, so it is redrawn every time.
+                if (now != heldItem || (now & 0xff) == 0x10) {
+                    heldItem = now;
+                    invalidate();
+                }
+            }
+            postDelayed(this, 120);
+        }
+    };
+
     private void drawDriving(Canvas canvas) {
-        drawPad(canvas, skillLeft, "SKILL", tint(BTN_CIRCLE), skillLeftId >= 0);
-        drawPad(canvas, skillRight, "SKILL", tint(BTN_CIRCLE), skillRightId >= 0);
-        drawPad(canvas, brakeBar, "REM", tint(BTN_SQUARE), brakeId >= 0);
-        drawPad(canvas, pauseBox, "START", tint(BTN_START), pauseId >= 0);
+        drawSkill(canvas, skillLeft, skillLeftId >= 0);
+        drawSkill(canvas, skillRight, skillRightId >= 0);
+        drawPlate(canvas, brakeBar, "REM", Color.rgb(235, 60, 50), brakeId >= 0);
+        drawPlate(canvas, pauseBox, "START", Color.rgb(255, 150, 60), pauseId >= 0);
         drawSide(canvas, -1);
         drawSide(canvas, 1);
     }
 
-    private void drawPad(Canvas canvas, android.graphics.RectF box, String caption, int color,
-            boolean down) {
-        final float corner = box.height() * 0.5f;
-        fill.setColor(down ? (color & 0x00FFFFFF) | 0xC8000000 : Color.argb(80, 20, 18, 28));
-        canvas.drawRoundRect(box, corner, corner, fill);
-        ring.setColor((color & 0x00FFFFFF) | 0xC0000000);
-        canvas.drawRoundRect(box, corner, corner, ring);
-        label.setColor(Color.WHITE);
+    /** A round item badge: the item held now, or an empty slot. */
+    private void drawSkill(Canvas canvas, android.graphics.RectF box, boolean down) {
+        final float cx = box.centerX();
+        final float cy = box.centerY();
+        final float r = Math.min(box.width(), box.height()) * 0.58f;
+        final int id = heldItem & 0xff;
+        final int count = heldItem >> 8;
+        final boolean empty = id == NO_ITEM;
+        final float stroke = ring.getStrokeWidth();
+        final float textSize = label.getTextSize();
+
+        fill.setColor(Color.WHITE);
+        fill.setShader(new android.graphics.RadialGradient(cx, cy - r * 0.4f, r * 1.5f,
+                down ? Color.argb(235, 255, 190, 90) : Color.argb(150, 70, 66, 90),
+                down ? Color.argb(235, 220, 90, 10) : Color.argb(170, 16, 14, 24),
+                android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawCircle(cx, cy, r, fill);
+        fill.setShader(null);
+
+        ring.setStrokeWidth(stroke * 3f);
+        ring.setColor(empty ? Color.argb(110, 255, 255, 255) : Color.rgb(255, 150, 60));
+        canvas.drawCircle(cx, cy, r, ring);
+        ring.setStrokeWidth(stroke);
+        ring.setColor(Color.argb(120, 255, 255, 255));
+        canvas.drawCircle(cx, cy, r * 0.84f, ring);
+
         label.setFakeBoldText(true);
-        final Paint.FontMetrics fm = label.getFontMetrics();
-        canvas.drawText(caption, box.centerX(),
-                box.centerY() - (fm.ascent + fm.descent) * 0.5f, label);
+        if (empty) {
+            label.setColor(Color.argb(150, 255, 255, 255));
+            label.setTextSize(r * 0.34f);
+            drawCentered(canvas, "SKILL", cx, cy);
+        } else {
+            label.setColor(Color.WHITE);
+            label.setTextSize(r * 0.82f);
+            drawCentered(canvas, itemIcon(id), cx, cy - r * 0.12f);
+            label.setTextSize(r * 0.24f);
+            drawCentered(canvas, itemName(id), cx, cy + r * 0.56f);
+        }
+        if ((id == 0xa || id == 0xb) && count > 0) {
+            fill.setColor(Color.rgb(255, 150, 60));
+            canvas.drawCircle(cx + r * 0.72f, cy - r * 0.72f, r * 0.28f, fill);
+            label.setColor(Color.BLACK);
+            label.setTextSize(r * 0.3f);
+            drawCentered(canvas, "x" + count, cx + r * 0.72f, cy - r * 0.72f);
+        }
+
+        label.setColor(Color.WHITE);
+        label.setTextSize(textSize);
+        ring.setStrokeWidth(stroke);
         ring.setColor(Color.argb(150, 255, 255, 255));
     }
 
-    /** A faint chevron so the player can see which half is being held. */
+    private void drawCentered(Canvas canvas, String text, float x, float y) {
+        final Paint.FontMetrics fm = label.getFontMetrics();
+        canvas.drawText(text, x, y - (fm.ascent + fm.descent) * 0.5f, label);
+    }
+
+    private String itemIcon(int id) {
+        switch (id) {
+        case 0: return "\uD83D\uDD25";
+        case 1: case 0xa: return "\uD83D\uDCA3";
+        case 2: case 0xb: return "\uD83D\uDE80";
+        case 3: return "\uD83E\uDDE8";
+        case 4: return "\uD83E\uDDEA";
+        case 5: return "\uD83C\uDF00";
+        case 6: return "\uD83D\uDEE1\uFE0F";
+        case 7: return "\uD83D\uDC7A";
+        case 8: return "\u23F0";
+        case 9: return "\uD83D\uDD2E";
+        case 0xc: return "\uD83D\uDC7B";
+        case 0xd: return "\u26A1";
+        case 0x10: // roulette
+            final long step = android.os.SystemClock.uptimeMillis() / 120;
+            return itemIcon((int) (step % 10));
+        default: return "?";
+        }
+    }
+
+    private String itemName(int id) {
+        final Context c = getContext();
+        switch (id) {
+        case 0: return "TURBO";
+        case 1: case 0xa: return CTRUi.t(c, "BOMB", "BOM");
+        case 2: case 0xb: return CTRUi.t(c, "MISSILE", "ROKET");
+        case 3: return "TNT";
+        case 4: return CTRUi.t(c, "BEAKER", "RAMUAN");
+        case 5: return CTRUi.t(c, "SPRING", "PER");
+        case 6: return CTRUi.t(c, "SHIELD", "PERISAI");
+        case 7: return CTRUi.t(c, "MASK", "TOPENG");
+        case 8: return CTRUi.t(c, "CLOCK", "JAM");
+        case 9: return "WARP";
+        case 0xc: return CTRUi.t(c, "INVISIBLE", "SILUMAN");
+        case 0xd: return CTRUi.t(c, "ENGINE", "MESIN");
+        case 0x10: return CTRUi.t(c, "ROLLING", "ACAK");
+        default: return "";
+        }
+    }
+
+    /** A slanted racing plate, matching the launcher buttons. */
+    private void drawPlate(Canvas canvas, android.graphics.RectF box, String caption, int color,
+            boolean down) {
+        final float lean = box.height() * 0.35f;
+        final android.graphics.Path path = new android.graphics.Path();
+        path.moveTo(box.left + lean, box.top);
+        path.lineTo(box.right, box.top);
+        path.lineTo(box.right - lean, box.bottom);
+        path.lineTo(box.left, box.bottom);
+        path.close();
+        fill.setColor(down ? (color & 0x00FFFFFF) | 0xD8000000 : Color.argb(120, 16, 14, 24));
+        canvas.drawPath(path, fill);
+
+        // Coloured stripes at both ends.
+        fill.setColor((color & 0x00FFFFFF) | 0xD0000000);
+        final float w = box.height() * 0.22f;
+        canvas.save();
+        canvas.clipPath(path);
+        for (int i = 0; i < 3; i++) {
+            final float step = i * w * 1.8f;
+            for (float x : new float[] { box.left + step, box.right - lean - w - step }) {
+                final android.graphics.Path s = new android.graphics.Path();
+                s.moveTo(x + lean, box.top);
+                s.lineTo(x + lean + w, box.top);
+                s.lineTo(x + w, box.bottom);
+                s.lineTo(x, box.bottom);
+                s.close();
+                canvas.drawPath(s, fill);
+            }
+        }
+        canvas.restore();
+
+        final float textSize = label.getTextSize();
+        label.setTextSize(box.height() * 0.5f);
+        label.setTextSkewX(-0.2f);
+        label.setFakeBoldText(true);
+        label.setColor(Color.WHITE);
+        drawCentered(canvas, caption, box.centerX(), box.centerY());
+        label.setTextSkewX(0f);
+        label.setTextSize(textSize);
+    }
+
+    /** A double chevron so the player can see which half is being held. */
     private void drawSide(Canvas canvas, int side) {
         final boolean down = steerId >= 0 && steerDir == side;
         final float cx = getWidth() * (side < 0 ? 0.07f : 0.93f);
         final float cy = getHeight() * 0.60f;
-        final float d = getHeight() * 0.07f;
-        final android.graphics.Path path = new android.graphics.Path();
-        path.moveTo(cx + side * d * 0.7f, cy);
-        path.lineTo(cx - side * d * 0.7f, cy - d);
-        path.lineTo(cx - side * d * 0.7f, cy + d);
-        path.close();
-        fill.setColor(Color.argb(down ? 220 : 70, 255, 150, 60));
-        canvas.drawPath(path, fill);
+        final float d = getHeight() * 0.06f;
+        final float stroke = ring.getStrokeWidth();
+        ring.setStrokeWidth(d * 0.32f);
+        ring.setStrokeCap(Paint.Cap.ROUND);
+        ring.setStrokeJoin(Paint.Join.ROUND);
+        ring.setColor(Color.argb(down ? 235 : 90, 255, 150, 60));
+        for (int i = 0; i < 2; i++) {
+            final float x = cx + side * (i - 0.5f) * d * 0.9f;
+            final android.graphics.Path path = new android.graphics.Path();
+            path.moveTo(x - side * d * 0.4f, cy - d);
+            path.lineTo(x + side * d * 0.4f, cy);
+            path.lineTo(x - side * d * 0.4f, cy + d);
+            canvas.drawPath(path, ring);
+        }
+        ring.setStrokeWidth(stroke);
+        ring.setColor(Color.argb(150, 255, 255, 255));
     }
 
     // 0 sharp (full lock at once), 1 medium, 2 soft.
@@ -417,6 +574,8 @@ public class CTRTouchOverlay extends View {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         removeCallbacks(gamePoll);
+        removeCallbacks(itemPoll);
+        post(itemPoll);
         if (debugOn && autoDriveOn) {
             postDelayed(gamePoll, 3000);
         }
@@ -424,6 +583,7 @@ public class CTRTouchOverlay extends View {
 
     @Override
     protected void onDetachedFromWindow() {
+        removeCallbacks(itemPoll);
         removeCallbacks(gamePoll);
         super.onDetachedFromWindow();
     }

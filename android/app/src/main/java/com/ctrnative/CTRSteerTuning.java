@@ -104,12 +104,12 @@ final class CTRSteerTuning {
 
     /** Anti swing: the kart never spins out from drifting. 0 is off. */
     static boolean antiSwing(Context context) {
-        return number(load(context), "drift_limit", 0) > 0;
+        return number(load(context), "drift_limit", 1) > 0;
     }
 
     static void toggleAntiSwing(Context context) {
         Properties p = load(context);
-        p.setProperty("drift_limit", number(p, "drift_limit", 0) > 0 ? "0" : "1");
+        p.setProperty("drift_limit", number(p, "drift_limit", 1) > 0 ? "0" : "1");
         store(context, p);
     }
 

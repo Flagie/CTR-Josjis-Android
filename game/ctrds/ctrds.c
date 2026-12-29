@@ -1390,6 +1390,17 @@ void Josjis_Snapshot(char *out, int size)
 	         d->fireSpeedCap, d->turbo_MeterRoomLeft, d->kartState, (unsigned)d->actionsFlagSet, s_josjisLast);
 }
 
+// What the player holds, for the skill buttons: count << 8 | item id.
+int Josjis_HeldItem(void)
+{
+	const struct GameTracker *gGT = (sdata != NULL) ? sdata->gGT : NULL;
+
+	if ((gGT == NULL) || (gGT->gameMode1 & LOADING) || (gGT->drivers[0] == NULL))
+		return HELD_ITEM_NONE;
+
+	return ((int)gGT->drivers[0]->numHeldItems << 8) | gGT->drivers[0]->heldItemID;
+}
+
 int Ctrds_InRace(void)
 {
 	const struct GameTracker *gGT = sdata->gGT;
