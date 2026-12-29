@@ -884,6 +884,13 @@ public final class CTRNativeLauncherActivity extends Activity {
             CTRTouchOverlay.shock(this, 1f, 250); // feel the new strength right away
         });
 
+        Button auto = addActionRow(rows,
+                t("Auto drive (experimental)", "Jalan otomatis (eksperimen)"), autoDriveLabel());
+        auto.setOnClickListener(view -> {
+            CTRTouchOverlay.setAutoDrive(this, !CTRTouchOverlay.autoDrive(this));
+            auto.setText(autoDriveLabel());
+        });
+
         Button pad = addActionRow(rows, t("With gamepad", "Saat gamepad terhubung"), padUiLabel());
         pad.setOnClickListener(view -> {
             CTRTouchOverlay.setMenuButtonWithPad(this,
@@ -892,6 +899,10 @@ public final class CTRNativeLauncherActivity extends Activity {
         });
         padRow = (View) pad.getParent();
         updatePadRows();
+    }
+
+    private String autoDriveLabel() {
+        return CTRTouchOverlay.autoDrive(this) ? t("On", "Nyala") : t("Off", "Mati");
     }
 
     private LinearLayout.LayoutParams menuButton() {

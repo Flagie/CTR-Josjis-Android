@@ -1458,7 +1458,12 @@ JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeInRace(JNIEnv 
 	if (sdata->gGT->gameMode1 & (PAUSE_ALL | MAIN_MENU | GAME_CUTSCENE | LOADING))
 		return 0;
 
-	return (jint)(Ctrds_InRace() || ((sdata->gGT->gameMode1 & ADVENTURE_ARENA) != 0));
+	// 1 = racing, 2 = adventure hub: both show the race buttons, only a race
+	// may drive by itself.
+	if ((sdata->gGT->gameMode1 & ADVENTURE_ARENA) != 0)
+		return 2;
+
+	return (jint)Ctrds_InRace();
 }
 
 // Player 1's motor bytes for this frame: bit 8 = small motor on, low byte =

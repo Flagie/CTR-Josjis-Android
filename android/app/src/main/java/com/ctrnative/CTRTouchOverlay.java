@@ -104,6 +104,159 @@ public class CTRTouchOverlay extends View {
 
     private boolean menuOnly = false;
 
+    // Experimental: the kart accelerates by itself and two buttons steer.
+    static boolean autoDrive(Context context) {
+        return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .getBoolean("auto_drive", false);
+    }
+
+    static void setAutoDrive(Context context, boolean on) {
+        context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
+                .edit().putBoolean("auto_drive", on).apply();
+    }
+
+    // Auto drive: hold one half to steer, tap the other to drift and boost.
+    // Skills (fire) sit at the top, the brake is a bar along the bottom.
+    private final android.graphics.RectF skillLeft = new android.graphics.RectF();
+    private final android.graphics.RectF skillRight = new android.graphics.RectF();
+    private final android.graphics.RectF brakeBar = new android.graphics.RectF();
+    private final android.graphics.RectF pauseBox = new android.graphics.RectF();
+    private int steerId = -1;
+    private int steerDir;          // -1 left, +1 right
+    private int tapId = -1;        // finger on the other half
+    private boolean drifting;      // R1 stays held until the steering finger lifts
+    private boolean boosting;      // L1 held by the current tap
+    private int skillLeftId = -1;
+    private int skillRightId = -1;
+    private int brakeId = -1;
+    private int pauseId = -1;
+
+    private void layoutDriving(int w, int h) {
+        skillLeft.set(w * 0.06f, h * 0.05f, w * 0.18f, h * 0.19f);
+        skillRight.set(w * 0.82f, h * 0.04f, w * 0.94f, h * 0.18f);
+        brakeBar.set(w * 0.28f, h * 0.88f, w * 0.78f, h * 0.99f);
+        pauseBox.set(w * 0.30f, h * 0.02f, w * 0.40f, h * 0.11f);
+    }
+
+    private void claimDriving(int id, float x, float y) {
+        if (skillLeftId < 0 && skillLeft.contains(x, y)) {
+            skillLeftId = id;
+        } else if (skillRightId < 0 && skillRight.contains(x, y)) {
+            skillRightId = id;
+        } else if (brakeId < 0 && brakeBar.contains(x, y)) {
+            brakeId = id;
+        } else if (pauseId < 0 && pauseBox.contains(x, y)) {
+            pauseId = id;
+        } else {
+            final int side = x < getWidth() * 0.5f ? -1 : 1;
+            if (steerId < 0) {
+                steerId = id;
+                steerDir = side;
+                return;
+            }
+            if (tapId < 0 && side != steerDir) {
+                tapId = id;
+                // First tap hops into the drift, later taps are the turbo.
+                if (drifting) {
+                    boosting = true;
+                } else {
+                    drifting = true;
+                }
+            } else {
+                return;
+            }
+        }
+        buzz(getContext());
+    }
+
+    private void releaseDriving(int id) {
+        if (id < 0 || id == steerId) {
+            steerId = -1;
+            drifting = false;
+            boosting = false;
+        }
+        if (id < 0 || id == tapId) {
+            tapId = -1;
+            boosting = false;
+        }
+        if (id < 0 || id == skillLeftId) skillLeftId = -1;
+        if (id < 0 || id == skillRightId) skillRightId = -1;
+        if (id < 0 || id == brakeId) brakeId = -1;
+        if (id < 0 || id == pauseId) pauseId = -1;
+    }
+
+    private boolean isDrivingPointer(int id) {
+        return id == steerId || id == tapId || id == skillLeftId || id == skillRightId
+                || id == brakeId || id == pauseId;
+    }
+
+    private void drawDriving(Canvas canvas) {
+        drawPad(canvas, skillLeft, "SKILL", tint(BTN_CIRCLE), skillLeftId >= 0);
+        drawPad(canvas, skillRight, "SKILL", tint(BTN_CIRCLE), skillRightId >= 0);
+        drawPad(canvas, brakeBar, "REM", tint(BTN_SQUARE), brakeId >= 0);
+        drawPad(canvas, pauseBox, "START", tint(BTN_START), pauseId >= 0);
+        drawSide(canvas, -1);
+        drawSide(canvas, 1);
+    }
+
+    private void drawPad(Canvas canvas, android.graphics.RectF box, String caption, int color,
+            boolean down) {
+        final float corner = box.height() * 0.5f;
+        fill.setColor(down ? (color & 0x00FFFFFF) | 0xC8000000 : Color.argb(80, 20, 18, 28));
+        canvas.drawRoundRect(box, corner, corner, fill);
+        ring.setColor((color & 0x00FFFFFF) | 0xC0000000);
+        canvas.drawRoundRect(box, corner, corner, ring);
+        label.setColor(Color.WHITE);
+        label.setFakeBoldText(true);
+        final Paint.FontMetrics fm = label.getFontMetrics();
+        canvas.drawText(caption, box.centerX(),
+                box.centerY() - (fm.ascent + fm.descent) * 0.5f, label);
+        ring.setColor(Color.argb(150, 255, 255, 255));
+    }
+
+    /** A faint chevron so the player can see which half is being held. */
+    private void drawSide(Canvas canvas, int side) {
+        final boolean down = steerId >= 0 && steerDir == side;
+        final float cx = getWidth() * (side < 0 ? 0.07f : 0.93f);
+        final float cy = getHeight() * 0.60f;
+        final float d = getHeight() * 0.07f;
+        final android.graphics.Path path = new android.graphics.Path();
+        path.moveTo(cx + side * d * 0.7f, cy);
+        path.lineTo(cx - side * d * 0.7f, cy - d);
+        path.lineTo(cx - side * d * 0.7f, cy + d);
+        path.close();
+        fill.setColor(Color.argb(down ? 220 : 70, 255, 150, 60));
+        canvas.drawPath(path, fill);
+    }
+
+    private boolean autoDriveOn = false;
+    private boolean racing = false;
+
+    /** True only during an actual race, with the option on and the controls up. */
+    private boolean driving() {
+        return autoDriveOn && racing && !menuOnly && !editMode && getVisibility() == VISIBLE;
+    }
+
+    public void setRacing(boolean now) {
+        if (now == racing) {
+            return;
+        }
+        release(-1);
+        racing = now;
+        push();
+        invalidate();
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changed, int visibility) {
+        super.onVisibilityChanged(changed, visibility);
+        // Never leave the gas held while the controls are hidden.
+        if (changed == this && autoDriveOn) {
+            release(-1);
+            push();
+        }
+    }
+
     static boolean menuButtonWithPad(Context context) {
         return context.getSharedPreferences("pad_ui", Context.MODE_PRIVATE)
                 .getBoolean("menu_button", true);
@@ -313,6 +466,7 @@ public class CTRTouchOverlay extends View {
         super(context);
         setFocusable(false);
         setClickable(false);
+        autoDriveOn = autoDrive(context);
 
         fill.setStyle(Paint.Style.FILL);
         ring.setStyle(Paint.Style.STROKE);
@@ -360,6 +514,7 @@ public class CTRTouchOverlay extends View {
         place(BTN_START,  w * 0.5f + unit * 0.237f, h * 0.920f, r * 0.72f);
 
         loadLayout(w, h);
+        layoutDriving(w, h);
     }
 
     private boolean raceMode = false;
@@ -377,6 +532,10 @@ public class CTRTouchOverlay extends View {
 
     /** Menus only need the stick, X, triangle and START. */
     private boolean isShown(Btn b) {
+        // Auto drive has its own fixed set, see driveButtons.
+        if (driving()) {
+            return false;
+        }
         if (editMode) {
             return true;
         }
@@ -419,6 +578,11 @@ public class CTRTouchOverlay extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+
+        if (driving()) {
+            drawDriving(canvas);
+            return;
+        }
 
         if (!menuOnly) {
             drawStick(canvas);
@@ -619,6 +783,11 @@ public class CTRTouchOverlay extends View {
     }
 
     private void claim(int pointerId, float x, float y) {
+        if (driving()) {
+            claimDriving(pointerId, x, y);
+            return;
+        }
+
         for (Btn b : buttons) {
             if (isShown(b) && b.pointerId < 0 && b.contains(x, y)) {
                 b.pointerId = pointerId;
@@ -667,7 +836,7 @@ public class CTRTouchOverlay extends View {
 
     /** Whether this pointer currently owns a button or the stick. */
     private boolean isClaimed(int pointerId) {
-        if (pointerId == stickPointerId) {
+        if (pointerId == stickPointerId || isDrivingPointer(pointerId)) {
             return true;
         }
 
@@ -681,6 +850,7 @@ public class CTRTouchOverlay extends View {
     }
 
     private void release(int pointerId) {
+        releaseDriving(pointerId);
         for (Btn b : buttons) {
             // Lifting the X thumb drops whatever it had slid onto.
             if (pointerId < 0 || (b.bit == BTN_CROSS && b.pointerId == pointerId)) {
@@ -744,6 +914,23 @@ public class CTRTouchOverlay extends View {
             if (nx >  dead) mask &= ~BTN_RIGHT;
             if (ny < -dead) mask &= ~BTN_UP;
             if (ny >  dead) mask &= ~BTN_DOWN;
+        }
+
+        if (driving()) {
+            // Gas is held for the player; braking lets go of it.
+            if (brakeId >= 0) {
+                mask &= ~BTN_SQUARE;
+            } else {
+                mask &= ~BTN_CROSS;
+            }
+            if (skillLeftId >= 0 || skillRightId >= 0) mask &= ~BTN_CIRCLE;
+            if (pauseId >= 0) mask &= ~BTN_START;
+            if (drifting) mask &= ~BTN_R1;
+            if (boosting) mask &= ~BTN_L1;
+            if (steerId >= 0) {
+                mask &= ~(steerDir < 0 ? BTN_LEFT : BTN_RIGHT);
+                ax = steerDir * 32767;
+            }
         }
 
         if (mask != lastMask || ax != lastX || ay != lastY) {

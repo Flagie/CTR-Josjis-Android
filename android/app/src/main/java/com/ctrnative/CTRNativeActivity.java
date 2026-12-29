@@ -152,7 +152,9 @@ public class CTRNativeActivity extends SDLActivity {
                 @Override
                 public void run() {
                     try {
-                        touchOverlay.setRaceMode(nativeInRace() != 0);
+                        final int state = nativeInRace();
+                        touchOverlay.setRaceMode(state != 0);
+                        touchOverlay.setRacing(state == 1);
                         touchOverlay.setOnMainMenu(nativeOnMainMenu() != 0);
                     } catch (UnsatisfiedLinkError e) {
                         // native not up yet
