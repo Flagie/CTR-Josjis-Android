@@ -1279,11 +1279,22 @@ int Josjis_ScaleSteer(int strength)
 		return strength;
 	}
 
-	// Soft never climbs to full lock: half normally, less while drifting.
+	// Soft never climbs to full lock. The game only starts a drift when the
+	// steering is past half lock, so a held drift button gets full strength
+	// until the drift has begun.
 	if (mode == 2)
 	{
 		const struct Driver *d = sdata->gGT->drivers[0];
-		s_josjisSteerPct = ((d != NULL) && (d->kartState == KS_DRIFTING)) ? 35 : 50;
+		s_josjisSteerPct = 70;
+		if ((d != NULL) && (d->kartState == KS_DRIFTING))
+		{
+			s_josjisSteerPct = 60;
+		}
+		else if ((d != NULL) && ((sdata->gGamepads->gamepad[d->driverID].buttonsHeldCurrFrame & d->buttonUsedToStartDrift) != 0 ||
+		                        (sdata->gGamepads->gamepad[d->driverID].buttonsHeldCurrFrame & (BTN_R1 | BTN_L1)) != 0))
+		{
+			s_josjisSteerPct = 100;
+		}
 		return strength * s_josjisSteerPct / 100;
 	}
 
