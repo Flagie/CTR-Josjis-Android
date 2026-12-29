@@ -918,8 +918,16 @@ void MainFreeze_MenuPtrDefault(struct RectMenu *menu)
 		return;
 	}
 
+	// Triangle (go back) on the pause menu resumes the game, like RESUME.
 	if (menu->rowSelected < 0)
 	{
+		gGT->cooldownFromUnpauseUntilPause = 5;
+		RECTMENU_Hide(menu);
+		MainFreeze_SafeAdvDestroy();
+		ElimBG_Deactivate(gGT);
+		gGT->gameMode1 &= ~PAUSE_1;
+		MainFrame_TogglePauseAudio(0);
+		OtherFX_Play(1, 1);
 		return;
 	}
 

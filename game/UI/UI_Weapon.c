@@ -82,7 +82,15 @@ void Josjis_DrawSkillBox(struct Driver *d, struct UiElement2D *hud)
 	UI_Weapon_DrawSelf(hud[UI_HUD_SLOT_WEAPON].x + dx, hud[UI_HUD_SLOT_WEAPON].y + dy, hud[UI_HUD_SLOT_WEAPON].scale, d);
 }
 
-// START and REM in the game's own menu box and lettering.
+// A thin orange frame over a see-through fill, with no drop shadow.
+static void Josjis_DrawPlate(RECT *box, uint32_t *ot)
+{
+	// The first one drawn ends up in front.
+	RECTMENU_DrawOuterRect_LowLevel(box, 1, 1, MakeColor(0xff, 0x8c, 0x00), 0, ot);
+	CTR_Box_DrawClearBox(box, (Color *)&sdata->DrawSolidBoxData[2], 0, ot);
+}
+
+// START and REM in the game's own lettering.
 void Josjis_DrawTouchPlates(void)
 {
 	struct GameTracker *gGT = sdata->gGT;
@@ -90,19 +98,19 @@ void Josjis_DrawTouchPlates(void)
 	RECT box;
 
 	DecalFont_DrawLine("START", 179, 6, FONT_BIG, JUSTIFY_CENTER | ((flags & 2) ? WHITE : ORANGE));
-	DecalFont_DrawLine("REM", 271, 194, FONT_BIG, JUSTIFY_CENTER | ((flags & 1) ? WHITE : ORANGE));
+	DecalFont_DrawLine("BRAKE", 271, 194, FONT_BIG, JUSTIFY_CENTER | ((flags & 1) ? WHITE : ORANGE));
 
 	box.x = 135;
 	box.y = 4;
 	box.w = 88;
 	box.h = 21;
-	RECTMENU_DrawInnerRect(&box, 0, gGT->pushBuffer_UI.ptrOT);
+	Josjis_DrawPlate(&box, gGT->pushBuffer_UI.ptrOT);
 
 	box.x = 196;
 	box.y = 192;
 	box.w = 150;
 	box.h = 21;
-	RECTMENU_DrawInnerRect(&box, 0, gGT->pushBuffer_UI.ptrOT);
+	Josjis_DrawPlate(&box, gGT->pushBuffer_UI.ptrOT);
 }
 
 void UI_Weapon_DrawSelf(s16 posX, s16 posY, s16 scale, struct Driver *d)
