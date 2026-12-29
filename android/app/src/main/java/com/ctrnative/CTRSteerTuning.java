@@ -90,7 +90,7 @@ final class CTRSteerTuning {
     }
 
     static int drift(Context context, int slot) {
-        return number(load(context), "drift" + slot, 40);
+        return number(load(context), "drift" + slot, 50);
     }
 
     /** "1: 75/40" (turning/drifting), or "1: empty". */
@@ -102,24 +102,20 @@ final class CTRSteerTuning {
         return slot + ": " + turn + "/" + drift(context, slot);
     }
 
-    /** Anti swing: seconds a drift may last before it is let go; 0 is off. */
-    static int driftLimit(Context context) {
-        return number(load(context), "drift_limit", 0);
+    /** Anti swing: the kart never spins out from drifting. 0 is off. */
+    static boolean antiSwing(Context context) {
+        return number(load(context), "drift_limit", 0) > 0;
     }
 
-    /** Off, then 2 to 5 seconds, then off again. */
-    static void nextDriftLimit(Context context) {
+    static void toggleAntiSwing(Context context) {
         Properties p = load(context);
-        int now = number(p, "drift_limit", 0);
-        int next = now == 0 ? 2 : now >= 5 ? 0 : now + 1;
-        p.setProperty("drift_limit", Integer.toString(next));
+        p.setProperty("drift_limit", number(p, "drift_limit", 0) > 0 ? "0" : "1");
         store(context, p);
     }
 
-    static String driftLimitText(Context context) {
-        int seconds = driftLimit(context);
-        return seconds == 0 ? CTRUi.t(context, "Off", "Mati")
-                : seconds + CTRUi.t(context, " s", " detik");
+    static String antiSwingText(Context context) {
+        return antiSwing(context) ? CTRUi.t(context, "On", "Nyala")
+                : CTRUi.t(context, "Off", "Mati");
     }
 
     /** Saves a slot and writes all three to the Josjis log. */

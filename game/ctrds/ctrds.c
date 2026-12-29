@@ -87,8 +87,8 @@ struct CtrdsLayout g_ctrds = {
     .crt = 0,
     .dither = 0,
     .swapFaceButtons = 0,
-    .josjisTurn = 75,
-    .josjisDrift = 40,
+    .josjisTurn = 90,
+    .josjisDrift = 50,
     .touchControls = 0,
     .skipAv = 0,
     .primReject = 1,
@@ -1255,6 +1255,17 @@ void Ctrds_SkyClearColor(int *r, int *g, int *b)
 static int s_josjisBoostTier = 0;
 static int s_josjisSteerMode = 0;
 static int s_josjisSteerPct = 100;
+static int s_josjisAntiSwing = 0;
+
+void Josjis_SetAntiSwing(int on)
+{
+	__atomic_store_n(&s_josjisAntiSwing, on, __ATOMIC_RELEASE);
+}
+
+int Josjis_AntiSwing(void)
+{
+	return __atomic_load_n(&s_josjisAntiSwing, __ATOMIC_ACQUIRE);
+}
 
 // Changed from the popup while the game runs, so later config saves keep them.
 void Josjis_SetSteerValues(int turn, int drift)

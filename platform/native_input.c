@@ -1464,6 +1464,14 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisSteer(JN
 	Josjis_SetSteerMode((int)mode);
 }
 
+JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisAntiSwing(JNIEnv *env, jclass cls, jint on)
+{
+	(void)env;
+	(void)cls;
+
+	Josjis_SetAntiSwing((int)on);
+}
+
 // Title screen, mode select and character select.
 JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeOnMainMenu(JNIEnv *env, jclass cls)
 {

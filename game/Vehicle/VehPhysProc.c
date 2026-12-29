@@ -1856,7 +1856,8 @@ void VehPhysProc_PowerSlide_PhysAngular(struct Thread *th, struct Driver *driver
 	// after the turbo meter finishes filling past it's max capacity
 
 	// if you drift beyond the limit of the turbo meter
-	if (((u8)driver->const_Drifting_FramesTillSpinout >> VEH_PHYS_PROC_DRIFT_SPINOUT_THRESHOLD_SHIFT) < numFramesDriftingAbs)
+	if (!Josjis_AntiSwing() &&
+	    (((u8)driver->const_Drifting_FramesTillSpinout >> VEH_PHYS_PROC_DRIFT_SPINOUT_THRESHOLD_SHIFT) < numFramesDriftingAbs))
 	{
 		// Play the SFX of near-spinout
 
@@ -2148,14 +2149,15 @@ void VehPhysProc_PowerSlide_Update(struct Thread *t, struct Driver *d)
 	s16 noInputTime = VEH_PHYS_PROC_DRIFT_SPINOUT_NO_INPUT_TIMER;
 
 	// If the "spin-out" constant is less than your drift counter
-	if (((u8)d->const_Drifting_FramesTillSpinout < d->KartStates.Drifting.numFramesDrifting) ||
+	// Josjis anti swing: a long or backward drift never spins the kart out.
+	if (!Josjis_AntiSwing() && (((u8)d->const_Drifting_FramesTillSpinout < d->KartStates.Drifting.numFramesDrifting) ||
 
 	    ((d->speedApprox < 0 && (
 	                                // 2.0 seconds
 	                                noInputTime = VEH_PHYS_PROC_DRIFT_REVERSE_SPINOUT_NO_INPUT_TIMER,
 
 	                                // if you're not on any turbo pad
-	                                (d->stepFlagSet & COLL_STEP_TRIGGER_TURBO_PAD_MASK) == 0))))
+	                                (d->stepFlagSet & COLL_STEP_TRIGGER_TURBO_PAD_MASK) == 0)))))
 	{
 		// Make the character spin out from too much drifting
 

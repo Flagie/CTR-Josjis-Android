@@ -239,11 +239,12 @@ final class CTRExitDialog {
         panel.addView(save, lp);
 
         final Button swing = new Button(a);
-        swing.setText("Anti swing: " + CTRSteerTuning.driftLimitText(a));
+        swing.setText("Anti swing: " + CTRSteerTuning.antiSwingText(a));
         CTRUi.slant(swing, false);
         swing.setOnClickListener(v -> {
-            CTRSteerTuning.nextDriftLimit(a);
-            swing.setText("Anti swing: " + CTRSteerTuning.driftLimitText(a));
+            CTRSteerTuning.toggleAntiSwing(a);
+            swing.setText("Anti swing: " + CTRSteerTuning.antiSwingText(a));
+            CTRNativeActivity.nativeJosjisAntiSwing(CTRSteerTuning.antiSwing(a) ? 1 : 0);
         });
         LinearLayout.LayoutParams swingRow = new LinearLayout.LayoutParams(-1, Math.round(40 * d));
         swingRow.topMargin = Math.round(8 * d);

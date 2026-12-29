@@ -90,6 +90,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         settings = new CTRDSSettings(getConfigFile());
         applyHouseDefaults();
         applyJosjisOffDefault();
+        applySteerDefault();
         buildLauncherView();
     }
 
@@ -579,10 +580,10 @@ public final class CTRNativeLauncherActivity extends Activity {
                 keep.setOnClickListener(view -> saveSteerProfile());
                 steerSaveRow = (View) keep.getParent();
                 Button swing = addActionRow(rows, "Anti swing",
-                        CTRSteerTuning.driftLimitText(this));
+                        CTRSteerTuning.antiSwingText(this));
                 swing.setOnClickListener(view -> {
-                    CTRSteerTuning.nextDriftLimit(this);
-                    swing.setText(CTRSteerTuning.driftLimitText(this));
+                    CTRSteerTuning.toggleAntiSwing(this);
+                    swing.setText(CTRSteerTuning.antiSwingText(this));
                 });
                 antiSwingRow = (View) swing.getParent();
                 antiSwingButton = swing;
@@ -819,7 +820,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         steerProfileRow.setVisibility(steer);
         antiSwingRow.setVisibility(steer);
         // The popup in the game can change it too.
-        antiSwingButton.setText(CTRSteerTuning.driftLimitText(this));
+        antiSwingButton.setText(CTRSteerTuning.antiSwingText(this));
         steerProfile.setText(steerProfileText(CTRSteerTuning.active(this)));
     }
 
@@ -1112,6 +1113,24 @@ public final class CTRNativeLauncherActivity extends Activity {
     }
 
     /** Josjis Movement ships off; switched off once on installs that had it on. */
+    /** Once: the old 75/40 steering default becomes 90/50; other values stay. */
+    private void applySteerDefault() {
+        android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
+        if (prefs.getBoolean("steer_9050", false)) {
+            return;
+        }
+        CTRDSSettings.Option turn = CTRSteerTuning.option("josjis_turn");
+        CTRDSSettings.Option drift = CTRSteerTuning.option("josjis_drift");
+        if (settings.get(turn) == 75 && settings.get(drift) == 40) {
+            settings.set(turn, 90);
+            settings.set(drift, 50);
+            if (!settings.save()) {
+                return; // try again next start
+            }
+        }
+        prefs.edit().putBoolean("steer_9050", true).apply();
+    }
+
     private void applyJosjisOffDefault() {
         android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
         if (prefs.getBoolean("josjis_off_1", false)) {
