@@ -1279,8 +1279,16 @@ int Josjis_ScaleSteer(int strength)
 		return strength;
 	}
 
-	start = (mode == 1) ? 60 : 50;
-	full = (mode == 1) ? 250 : 400;
+	// Soft never climbs to full lock: half normally, less while drifting.
+	if (mode == 2)
+	{
+		const struct Driver *d = sdata->gGT->drivers[0];
+		s_josjisSteerPct = ((d != NULL) && (d->kartState == KS_DRIFTING)) ? 35 : 50;
+		return strength * s_josjisSteerPct / 100;
+	}
+
+	start = 60;
+	full = 250;
 	if (heldMs < full)
 	{
 		s_josjisSteerPct = start + (100 - start) * heldMs / full;
