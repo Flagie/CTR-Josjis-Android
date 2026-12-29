@@ -807,10 +807,10 @@ void CAM_FollowDriver_AngleAxis(struct CameraDC *cDC, struct Driver *d, struct C
 				lookOff.y = 0x38;
 				lookOff.z = 0x160;
 				break;
-			case 4: // Drone POV (high overhead follow-cam)
-				eyeOff.y = (s16)(eyeOff.y + 0x120);
-				eyeOff.z = (s16)(eyeOff.z * 165 / 100);
-				lookOff.y = (s16)(lookOff.y - 0x20);
+			case 4: // Drone POV (high overhead follow-cam, clamped for indoor tracks)
+				eyeOff.y = (s16)(eyeOff.y + 0x90);
+				eyeOff.z = (s16)(eyeOff.z * 145 / 100);
+				lookOff.y = (s16)(lookOff.y - 0x18);
 				break;
 			default:
 				break;
@@ -1294,10 +1294,10 @@ void CAM_FollowDriver_Normal(struct CameraDC *cDC, struct Driver *d, SVec3 *push
 		cam->rot.z = 0x28;
 		camVertDist = 0x52;
 		break;
-	case 4: // Drone POV (high overhead follow-cam)
-		cam->rot.z = (s16)((s32)cam->rot.z * 165 / 100);
-		camVertDist = (s16)(camVertDist + 0x120);
-		camLookY = (s16)(camLookY - 0x20);
+	case 4: // Drone POV (high overhead follow-cam, clamped for indoor tracks)
+		cam->rot.z = (s16)((s32)cam->rot.z * 145 / 100);
+		camVertDist = (s16)(camVertDist + 0x90);
+		camLookY = (s16)(camLookY - 0x18);
 		break;
 	default:
 		break;

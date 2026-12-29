@@ -1,5 +1,7 @@
 #include <common.h>
 
+#include "ctrds.h"
+
 enum RenderListsSlot1P2P
 {
 	RENDER_LIST_SLOT_4X4 = 0,
@@ -28,6 +30,13 @@ CTR_STATIC_ASSERT(sizeof(struct RenderListsScratchRecord) == 0x10);
 static int RenderLists_IsVisible(const int *visLeafList, BspChildId childID)
 {
 	u32 rawChildID = (u16)childID;
+
+#if defined(CTR_NATIVE)
+	if (g_ctrds.increaseDrawDistance)
+	{
+		return 1;
+	}
+#endif
 
 	if (visLeafList == 0)
 	{
