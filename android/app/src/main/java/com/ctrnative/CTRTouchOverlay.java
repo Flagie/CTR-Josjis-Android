@@ -621,10 +621,10 @@ public class CTRTouchOverlay extends View {
         ring.setColor(Color.argb(150, 255, 255, 255));
     }
 
-    // 0 sharp (full lock at once), 1 medium, 2 soft.
+    // 0 sharp (full lock at once), 1 normal (default), 2 custom.
     static int josjisSteer(Context context) {
         return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                .getInt("josjis_steer", 2);
+                .getInt("josjis_steer", 1);
     }
 
     static void setJosjisSteer(Context context, int mode) {

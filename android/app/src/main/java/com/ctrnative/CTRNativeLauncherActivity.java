@@ -460,8 +460,8 @@ public final class CTRNativeLauncherActivity extends Activity {
         { "Far", "Jauh" }, { "Near", "Dekat" }, { "Stretch", "Regangkan" },
         { "Soft", "Halus" }, { "Medium", "Sedang" }, { "Strong", "Kuat" },
         { "Smooth geometry", "Geometri halus" }, { "Debug mode", "Mode debug" },
-        { "Soft steering: turning", "Belok Halus: biasa" },
-        { "Soft steering: drifting", "Belok Halus: ngepot" },
+        { "Custom steering: turning", "Belok Custom: biasa" },
+        { "Custom steering: drifting", "Belok Custom: ngepot" },
         { "Test: magenta background", "Tes: latar ungu" },
         { "Test: no screen-as-texture", "Tes: tanpa layar jadi tekstur" },
         { "Test: no heat haze", "Tes: matikan uap panas" },
@@ -571,16 +571,9 @@ public final class CTRNativeLauncherActivity extends Activity {
 
                 // Everything for debugging lives here.
                 for (String key : new String[] { "debug_mode", "debug_magenta",
-                        "debug_no_feedback", "debug_no_heat", "josjis_turn", "josjis_drift" }) {
+                        "debug_no_feedback", "debug_no_heat" }) {
                     addOptionRow(rows, key);
                 }
-                steerProfile = addActionRow(rows, t("Steering profile", "Profil belok"), "");
-                steerProfile.setOnClickListener(view -> nextSteerProfile());
-                steerProfileRow = (View) steerProfile.getParent();
-                Button keep = addActionRow(rows, t("Save to profile", "Simpan ke profil"),
-                        t("Save", "Simpan"));
-                keep.setOnClickListener(view -> saveSteerProfile());
-                steerSaveRow = (View) keep.getParent();
                 Button log = addActionRow(rows, t("Debug log", "Log debug"), t("Save", "Simpan"));
                 log.setOnClickListener(view -> exportDebugLog());
                 debugLogRow = (View) log.getParent();
@@ -802,13 +795,13 @@ public final class CTRNativeLauncherActivity extends Activity {
                     || key.equals("debug_no_heat")) {
                 ((View) value.getParent()).setVisibility(on ? View.VISIBLE : View.GONE);
             }
-            // The steering settings follow Josjis debug, not Debug mode.
+            // The steering settings follow the Custom choice.
             if (key.startsWith("josjis_")) {
                 ((View) value.getParent()).setVisibility(
-                        CTRTouchOverlay.josjisDebug(this) ? View.VISIBLE : View.GONE);
+                        CTRTouchOverlay.josjisSteer(this) == 2 ? View.VISIBLE : View.GONE);
             }
         }
-        final int steer = CTRTouchOverlay.josjisDebug(this) ? View.VISIBLE : View.GONE;
+        final int steer = CTRTouchOverlay.josjisSteer(this) == 2 ? View.VISIBLE : View.GONE;
         debugLogRow.setVisibility(on ? View.VISIBLE : View.GONE);
         steerSaveRow.setVisibility(steer);
         steerProfileRow.setVisibility(steer);
@@ -1050,9 +1043,23 @@ public final class CTRNativeLauncherActivity extends Activity {
         Button steer = addActionRow(rows, t("Josjis steering", "Belok Josjis"),
                 josjisSteerLabel());
         steer.setOnClickListener(view -> {
-            CTRTouchOverlay.setJosjisSteer(this, (CTRTouchOverlay.josjisSteer(this) + 1) % 3);
+            // Normal, Sharp, Custom.
+            final int mode = CTRTouchOverlay.josjisSteer(this);
+            CTRTouchOverlay.setJosjisSteer(this, mode == 1 ? 0 : mode == 0 ? 2 : 1);
             steer.setText(josjisSteerLabel());
+            updateDebugRows();
         });
+
+        // Only shown while Custom is picked.
+        addOptionRow(rows, "josjis_turn");
+        addOptionRow(rows, "josjis_drift");
+        steerProfile = addActionRow(rows, t("Steering profile", "Profil belok"), "");
+        steerProfile.setOnClickListener(view -> nextSteerProfile());
+        steerProfileRow = (View) steerProfile.getParent();
+        Button keep = addActionRow(rows, t("Save to profile", "Simpan ke profil"),
+                t("Save", "Simpan"));
+        keep.setOnClickListener(view -> saveSteerProfile());
+        steerSaveRow = (View) keep.getParent();
 
         Button swing = addActionRow(rows, "Anti swing", CTRSteerTuning.antiSwingText(this));
         swing.setOnClickListener(view -> {
@@ -1101,7 +1108,7 @@ public final class CTRNativeLauncherActivity extends Activity {
             return; // try again next start
         }
 
-        CTRTouchOverlay.setJosjisSteer(this, 2); // soft
+        CTRTouchOverlay.setJosjisSteer(this, 1); // normal
         CTRTouchOverlay.setShockLevel(this, 1); // light
         CTRTouchOverlay.setMenuButtonWithPad(this, false); // hide everything
         prefs.edit().putBoolean("house_defaults_1", true).apply();
@@ -1115,6 +1122,11 @@ public final class CTRNativeLauncherActivity extends Activity {
     /** Once: the old 75/40 steering default becomes 95/75; other values stay. */
     private void applySteerDefault() {
         android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
+        // Once: existing installs move to Normal, the new default.
+        if (!prefs.getBoolean("steer_normal_1", false)) {
+            CTRTouchOverlay.setJosjisSteer(this, 1);
+            prefs.edit().putBoolean("steer_normal_1", true).apply();
+        }
         if (prefs.getBoolean("steer_9050", false)) {
             return;
         }
@@ -1186,9 +1198,9 @@ public final class CTRNativeLauncherActivity extends Activity {
         case 0:
             return t("Sharp", "Tajam");
         case 2:
-            return t("Soft", "Halus");
+            return "Custom";
         default:
-            return t("Medium", "Sedang");
+            return "Normal";
         }
     }
 
