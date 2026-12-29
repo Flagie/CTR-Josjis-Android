@@ -790,7 +790,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         for (TextView value : optionValues) {
             String key = ((CTRDSSettings.Option) value.getTag()).key;
             if (key.equals("debug_magenta") || key.equals("debug_no_feedback")
-                    || key.equals("debug_no_heat")) {
+                    || key.equals("debug_no_heat") || key.equals("debug_screenshot")) {
                 ((View) value.getParent()).setVisibility(on ? View.VISIBLE : View.GONE);
             }
             // The steering settings follow the Custom choice.
