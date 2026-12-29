@@ -309,23 +309,64 @@ public class CTRTouchOverlay extends View {
             return;
         }
         final java.io.File file = new java.io.File(root, JOSJIS_LOG);
-        // A new session drops an already large log; one session stops at 1 MB.
+        // A new session drops an already large log; writing stops at 3 MB.
         if (!logStarted && file.length() > 512 * 1024) {
             file.delete();
         }
-        if (file.length() > 1024 * 1024) {
+        if (file.length() > 3 * 1024 * 1024) {
             return;
         }
         try (java.io.FileWriter out = new java.io.FileWriter(file, true)) {
             if (!logStarted) {
                 out.write("=== sesi " + new java.util.Date() + " layar=" + getWidth() + "x"
-                        + getHeight() + "\n");
+                        + getHeight() + " hp=" + android.os.Build.MANUFACTURER + " "
+                        + android.os.Build.MODEL + " android=" + android.os.Build.VERSION.SDK_INT
+                        + " versi=" + appVersion() + "\n");
                 logStarted = true;
             }
             out.write(android.os.SystemClock.uptimeMillis() + " " + what + "\n");
         } catch (java.io.IOException e) {
             android.util.Log.w("JOSJIS", "log: " + e);
         }
+    }
+
+    private String appVersion() {
+        try {
+            return getContext().getPackageManager()
+                    .getPackageInfo(getContext().getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "?";
+        }
+    }
+
+    // While the log is on, the game's side of the story goes in five times a second.
+    private final Runnable gamePoll = new Runnable() {
+        @Override
+        public void run() {
+            if (driving()) {
+                try {
+                    fileLog(CTRNativeActivity.nativeJosjisState());
+                } catch (UnsatisfiedLinkError e) {
+                    // Native not loaded yet.
+                }
+            }
+            postDelayed(this, 200);
+        }
+    };
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        removeCallbacks(gamePoll);
+        if (debugOn && autoDriveOn) {
+            postDelayed(gamePoll, 3000);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(gamePoll);
+        super.onDetachedFromWindow();
     }
 
     private void logTouch(String what, MotionEvent event, int index) {

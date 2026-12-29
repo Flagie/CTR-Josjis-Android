@@ -433,6 +433,7 @@ int Ctrds_InRace(void);
 // Josjis Movement nitro: asked for by the touch thread, applied by the game.
 void Josjis_RequestBoost(int tier);
 void Josjis_ApplyBoost(void);
+void Josjis_Snapshot(char *out, int size);
 
 // The colour a frame starts from; see the note on the definition.
 void Ctrds_SkyClearColor(int *r, int *g, int *b);

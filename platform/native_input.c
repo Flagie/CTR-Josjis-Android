@@ -1439,6 +1439,15 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisBoost(JN
 	Josjis_RequestBoost((int)tier);
 }
 
+JNIEXPORT jstring JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisState(JNIEnv *env, jclass cls)
+{
+	char line[320];
+
+	(void)cls;
+	Josjis_Snapshot(line, (int)sizeof(line));
+	return (*env)->NewStringUTF(env, line);
+}
+
 // Title screen, mode select and character select.
 JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeOnMainMenu(JNIEnv *env, jclass cls)
 {

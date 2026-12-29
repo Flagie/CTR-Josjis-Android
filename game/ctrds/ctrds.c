@@ -1245,6 +1245,9 @@ void Ctrds_SkyClearColor(int *r, int *g, int *b)
 }
 
 static int s_josjisBoostTier = 0;
+// What happened to the last nos request, for the Josjis log.
+static int s_josjisCount = 0;
+static char s_josjisLast[96] = "-";
 
 void Josjis_RequestBoost(int tier)
 {
@@ -1259,17 +1262,47 @@ void Josjis_ApplyBoost(void)
 	const int tier = __atomic_exchange_n(&s_josjisBoostTier, 0, __ATOMIC_ACQ_REL);
 	struct Driver *d;
 
+	if (tier == 0)
+	{
+		return;
+	}
+
 	// A tap during the start lights is dropped, not saved for later.
 	if ((tier < 1) || (tier > 3) || !Ctrds_InRace() || (sdata->gGT->trafficLightsTimer > 0))
 	{
+		snprintf(s_josjisLast, sizeof(s_josjisLast), "#%d nos%d DITOLAK race=%d lampu=%d", ++s_josjisCount, tier, Ctrds_InRace(),
+		         sdata->gGT->trafficLightsTimer);
 		return;
 	}
 
 	d = sdata->gGT->drivers[0];
 	if (d != NULL)
 	{
+		const int before = d->reserves;
 		VehFire_Increment(d, reserves[tier - 1], 0, fireLevel[tier - 1]);
+		snprintf(s_josjisLast, sizeof(s_josjisLast), "#%d nos%d masuk reserves %d>%d state=%d", ++s_josjisCount, tier, before, d->reserves,
+		         d->kartState);
 	}
+}
+
+// One line of game state. Read from the UI thread for debugging only.
+void Josjis_Snapshot(char *out, int size)
+{
+	const struct GameTracker *gGT = (sdata != NULL) ? sdata->gGT : NULL;
+	const struct Driver *d;
+
+	if ((gGT == NULL) || (sdata->gGamepads == NULL) || (gGT->gameMode1 & LOADING) || (gGT->drivers[0] == NULL))
+	{
+		snprintf(out, (size_t)size, "game: tidak siap");
+		return;
+	}
+
+	d = gGT->drivers[0];
+	snprintf(out, (size_t)size,
+	         "game t=%d race=%d jeda=%d lampu=%d tombol=%x stikX=%d speed=%d reserves=%d fireCap=%d meter=%d state=%d flag=%x boost=[%s]",
+	         gGT->timer, Ctrds_InRace(), (gGT->gameMode1 & PAUSE_ALL) != 0, gGT->trafficLightsTimer,
+	         (unsigned)sdata->gGamepads->gamepad[0].buttonsHeldCurrFrame, sdata->gGamepads->gamepad[0].stickLX, d->speedApprox, d->reserves,
+	         d->fireSpeedCap, d->turbo_MeterRoomLeft, d->kartState, (unsigned)d->actionsFlagSet, s_josjisLast);
 }
 
 int Ctrds_InRace(void)

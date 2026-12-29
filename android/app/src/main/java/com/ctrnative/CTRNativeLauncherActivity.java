@@ -1187,6 +1187,7 @@ public final class CTRNativeLauncherActivity extends Activity {
                         getContentResolver().openOutputStream(data.getData()))) {
                     File[] files = getAssetDirectory().listFiles(
                             (dir, name) -> name.equals("debug_gfx.txt")
+                                    || name.equals("ctrds.cfg")
                                     || name.matches("debug_\\d\\d\\.bmp"));
                     if (files == null) {
                         throw new IOException("no files");
