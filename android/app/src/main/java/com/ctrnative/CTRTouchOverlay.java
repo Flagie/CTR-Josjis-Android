@@ -76,7 +76,7 @@ public class CTRTouchOverlay extends View {
     /** Strength of the hit/crash vibration, same names as HAPTIC_NAMES. */
     static int shockLevel(Context context) {
         return context.getSharedPreferences("haptic", Context.MODE_PRIVATE)
-                .getInt("shock", 2);
+                .getInt("shock", 1);
     }
 
     static void setShockLevel(Context context, int level) {
@@ -107,7 +107,7 @@ public class CTRTouchOverlay extends View {
     // Experimental: the kart accelerates by itself and two buttons steer.
     static boolean autoDrive(Context context) {
         return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                .getBoolean("auto_drive", false);
+                .getBoolean("auto_drive", true);
     }
 
     static void setAutoDrive(Context context, boolean on) {
@@ -282,7 +282,7 @@ public class CTRTouchOverlay extends View {
     // 0 sharp (full lock at once), 1 medium, 2 soft.
     static int josjisSteer(Context context) {
         return context.getSharedPreferences("experimental", Context.MODE_PRIVATE)
-                .getInt("josjis_steer", 1);
+                .getInt("josjis_steer", 2);
     }
 
     static void setJosjisSteer(Context context, int mode) {
@@ -552,6 +552,16 @@ public class CTRTouchOverlay extends View {
         return autoDriveOn && racing && !menuOnly && !editMode && getVisibility() == VISIBLE;
     }
 
+    /** Picks up a control style changed while the game is running. */
+    void reloadMode() {
+        release(-1);
+        marks.clear();
+        autoDriveOn = autoDrive(getContext());
+        steerMode = josjisSteer(getContext());
+        push();
+        invalidate();
+    }
+
     public void setRacing(boolean now) {
         if (now == racing) {
             return;
@@ -576,7 +586,7 @@ public class CTRTouchOverlay extends View {
 
     static boolean menuButtonWithPad(Context context) {
         return context.getSharedPreferences("pad_ui", Context.MODE_PRIVATE)
-                .getBoolean("menu_button", true);
+                .getBoolean("menu_button", false);
     }
 
     static void setMenuButtonWithPad(Context context, boolean on) {

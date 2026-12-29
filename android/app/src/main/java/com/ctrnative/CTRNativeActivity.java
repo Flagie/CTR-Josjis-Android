@@ -234,7 +234,11 @@ public class CTRNativeActivity extends SDLActivity {
         if (exitDialog != null && exitDialog.isShowing()) {
             return;
         }
-        exitDialog = CTRExitDialog.create(this, this::finish);
+        exitDialog = CTRExitDialog.create(this, this::finish, () -> {
+            if (touchOverlay != null) {
+                touchOverlay.reloadMode();
+            }
+        });
         // Keep the system bars hidden while the dialog takes over the window.
         final android.view.Window w = exitDialog.getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);

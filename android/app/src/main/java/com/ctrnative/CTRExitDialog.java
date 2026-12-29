@@ -18,7 +18,7 @@ final class CTRExitDialog {
     private CTRExitDialog() {
     }
 
-    static Dialog create(Activity a, Runnable onExit) {
+    static Dialog create(Activity a, Runnable onExit, Runnable onControlsChanged) {
         final float d = a.getResources().getDisplayMetrics().density;
         final Dialog dialog = new Dialog(a);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -48,8 +48,42 @@ final class CTRExitDialog {
         note.setTextColor(Color.rgb(150, 155, 165));
         note.setTextSize(14);
         note.setGravity(Gravity.CENTER);
-        note.setPadding(0, Math.round(6 * d), 0, Math.round(18 * d));
+        note.setPadding(0, Math.round(6 * d), 0, Math.round(14 * d));
         body.addView(note, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView controls = new TextView(a);
+        controls.setText(CTRUi.t(a, "Controls", "Kontrol"));
+        controls.setTextColor(Color.rgb(150, 155, 165));
+        controls.setTextSize(14);
+        controls.setPadding(0, 0, 0, Math.round(6 * d));
+        body.addView(controls, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout choice = new LinearLayout(a);
+        LinearLayout.LayoutParams choiceRow = new LinearLayout.LayoutParams(-1, -2);
+        choiceRow.bottomMargin = Math.round(18 * d);
+        body.addView(choice, choiceRow);
+
+        final Button pad = new Button(a);
+        pad.setText("Touchscreen pad");
+        final Button josjis = new Button(a);
+        josjis.setText("Josjis mode");
+        final Runnable highlight = () -> {
+            boolean auto = CTRTouchOverlay.autoDrive(a);
+            CTRUi.slant(pad, !auto);
+            CTRUi.slant(josjis, auto);
+        };
+        highlight.run();
+        View.OnClickListener pick = v -> {
+            CTRTouchOverlay.setAutoDrive(a, v == josjis);
+            highlight.run();
+            onControlsChanged.run();
+        };
+        pad.setOnClickListener(pick);
+        josjis.setOnClickListener(pick);
+        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, Math.round(48 * d), 1);
+        first.rightMargin = Math.round(8 * d);
+        choice.addView(pad, first);
+        choice.addView(josjis, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
 
         LinearLayout row = new LinearLayout(a);
         body.addView(row, new LinearLayout.LayoutParams(-1, -2));

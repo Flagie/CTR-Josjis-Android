@@ -107,13 +107,13 @@ final class CTRDSSettings {
 
         new Option("target_fps", "Frame cap",
                 new int[] { 30, 60, 90, 120, 480 },
-                new String[] { "30", "60", "90", "120", "Unlimited" }, 60),
+                new String[] { "30", "60", "90", "120", "Unlimited" }, 30),
 
         // 0 is the original 4:3; 1 follows whatever the display actually is,
         // which on a phone is rarely a preset worth naming.
         new Option("aspect_mode", "Aspect",
                 new int[] { 0, 3, 4, 5, 1 },
-                new String[] { "4:3", "16:9", "20:9", "21:9", "Auto" }, 4),
+                new String[] { "4:3", "16:9", "20:9", "21:9", "Auto" }, 3),
 
         new Option("show_fps", "Show FPS", new int[] { 0, 1 }, new String[] { "Off", "On" }, 1),
 
@@ -146,7 +146,7 @@ final class CTRDSSettings {
                 new int[] { 0, 1 }, new String[] { "Normal", "Far" }, 0),
 
         new Option("smooth_geometry", "Smooth geometry",
-                new int[] { 0, 2, 1 }, new String[] { "Off", "Near", "Far" }, 0),
+                new int[] { 0, 2, 1 }, new String[] { "Off", "Near", "Far" }, 2),
 
         new Option("speed_stat_multiplier", "Speed", SPEED_VALUES, percentNames(SPEED_VALUES), 100),
         new Option("turn_stat_multiplier", "Turn", TURN_VALUES, percentNames(TURN_VALUES), 100),

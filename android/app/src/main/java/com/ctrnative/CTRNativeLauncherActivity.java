@@ -83,6 +83,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         CTRCrashLog.install(getApplicationContext());
 
         settings = new CTRDSSettings(getConfigFile());
+        applyHouseDefaults();
         buildLauncherView();
     }
 
@@ -485,9 +486,8 @@ public final class CTRNativeLauncherActivity extends Activity {
 
     /** Which ctrds.cfg keys each tab shows (before Data). */
     private static final String[][] TAB_KEYS = {
-        { "internal_scale", "target_fps", "aspect_mode", "show_fps", "increase_draw_distance",
-                "smooth_geometry" },
-        { "fxaa", "crt", "dither", "hd_art" },
+        { "internal_scale", "target_fps", "aspect_mode", "show_fps" },
+        { "increase_draw_distance", "smooth_geometry", "fxaa", "crt", "dither", "hd_art" },
         { "touch_controls", "swap_face_buttons" },
         { "speed_stat_multiplier", "turn_stat_multiplier",
                 "jump_stat_multiplier", "gravity_stat_multiplier" },
@@ -920,6 +920,37 @@ public final class CTRNativeLauncherActivity extends Activity {
         });
         padRow = (View) pad.getParent();
         updatePadRows();
+    }
+
+    /**
+     * The defaults this build ships with. Written once, so an existing install
+     * gets them too; anything changed afterwards is left alone.
+     */
+    private void applyHouseDefaults() {
+        android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
+        if (prefs.getBoolean("house_defaults_1", false)) {
+            return;
+        }
+
+        String[] keys = { "internal_scale", "target_fps", "aspect_mode",
+                "increase_draw_distance", "smooth_geometry", "touch_controls" };
+        int[] values = { 4, 30, 3, 0, 2, 0 };
+        for (CTRDSSettings.Option option : CTRDSSettings.OPTIONS) {
+            for (int i = 0; i < keys.length; i++) {
+                if (option.key.equals(keys[i])) {
+                    settings.set(option, values[i]);
+                }
+            }
+        }
+        if (!settings.save()) {
+            return; // try again next start
+        }
+
+        CTRTouchOverlay.setAutoDrive(this, true);
+        CTRTouchOverlay.setJosjisSteer(this, 2); // soft
+        CTRTouchOverlay.setShockLevel(this, 1); // light
+        CTRTouchOverlay.setMenuButtonWithPad(this, false); // hide everything
+        prefs.edit().putBoolean("house_defaults_1", true).apply();
     }
 
     private String josjisDebugLabel() {
