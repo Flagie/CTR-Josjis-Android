@@ -1,6 +1,15 @@
 #include <common.h>
 
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x800223f4-0x800224d0.
+int g_josjisNarrowGlyph = 0;
+
+// The HUD lettering was drawn for 4:3; on a wide screen it is stretched, so
+// during a race each glyph is drawn at three quarters of its width.
+internal int Josjis_NarrowText(void)
+{
+	return (sdata->gGT != NULL) && Ctrds_Widescreen() && Ctrds_InRace();
+}
+
 int DecalFont_GetLineWidthStrlen(char *character, int len, int fontType)
 {
 	s16 font_charPixWidth;
@@ -82,7 +91,7 @@ int DecalFont_GetLineWidthStrlen(char *character, int len, int fontType)
 		len--;
 	}
 
-	return pixLength;
+	return Josjis_NarrowText() ? (pixLength * 3 / 4) : pixLength;
 }
 
 
@@ -121,6 +130,8 @@ void DecalFont_DrawLineStrlen(char *str, s16 len, int posX, s16 posY, s16 fontTy
 	flags &= 0xfff;
 
 #endif
+
+	g_josjisNarrowGlyph = Josjis_NarrowText();
 
 	for (; *str != 0 && len != 0; str++, len--)
 	{
@@ -516,8 +527,10 @@ void DecalFont_DrawLineStrlen(char *str, s16 len, int posX, s16 posY, s16 fontTy
 
 #endif
 		}
-		posX += charWidth;
+		posX += Josjis_NarrowText() ? (charWidth * 3 / 4) : charWidth;
 	}
+
+	g_josjisNarrowGlyph = 0;
 }
 
 

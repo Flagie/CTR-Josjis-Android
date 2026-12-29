@@ -125,6 +125,10 @@ void DecalHUD_DrawPolyGT4(struct Icon *icon, s16 posX, s16 posY, struct PrimMem 
 	u32 height = icon->texLayout.v2 - icon->texLayout.v0;
 	u32 bottomY = posY + FP_Mult(height, scale);
 	u32 rightX = (u16)posX + FP_Mult(width, scale);
+	if (g_josjisNarrowGlyph)
+	{
+		rightX = (u16)posX + FP_Mult(width, scale) * 3 / 4;
+	}
 
 #if defined(CTR_NATIVE)
 	// Ahead of the primitive, deliberately. addPolyGT4 links it into the
