@@ -135,7 +135,7 @@ public class CTRTouchOverlay extends View {
     private int sentSlidePct = 100;
     // Shares of the screen width: from straight to full lock, and the slack
     // at each end so a resting thumb does not ease off.
-    private static final float SLIDE_HALF = 0.07f;
+    private static final float SLIDE_HALF = 0.12f;
     private static final float SLIDE_SLACK = 0.015f;
 
     private void resetSlide(float x) {
@@ -248,15 +248,17 @@ public class CTRTouchOverlay extends View {
 
         final float amount = Math.max(-1f, Math.min(1f, slidePos / half));
         // A little past straight before the side changes, so it cannot flicker.
-        if (amount * steerDir < -0.15f) {
+        if (!drifting && amount * steerDir < -0.15f) {
             steerDir = -steerDir;
             chargeFrom = android.os.SystemClock.uptimeMillis();
             nitro = 0;
-            drifting = false; // R1 is let go, so the next tap can drift this way
             debugEvent("geser belok " + (steerDir < 0 ? "kiri" : "kanan"));
             buzz(getContext());
         }
-        slidePct = Math.round(Math.max(0f, amount * steerDir) * 100f);
+        // While drifting the drift is kept, and sliding past straight counter-steers
+        // by degrees (a negative value turns the steering the other way).
+        final float turn = amount * steerDir;
+        slidePct = Math.round((drifting ? turn : Math.max(0f, turn)) * 100f);
         if (debugOn) {
             logSlide(x);
             invalidate();    // the bar under the finger follows the slide
