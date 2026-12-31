@@ -1464,6 +1464,39 @@ int Josjis_MeterPermille(void)
 	return (elapsed >= JOSJIS_CHARGE_MS) ? 1000 : elapsed * 1000 / JOSJIS_CHARGE_MS;
 }
 
+// Touch on the name entry screen. The picture is full screen (widescreen), so
+// screen fractions map straight onto the 512x216 game screen.
+static int s_nameSeenAt = -1000;
+static int s_nameTap = -1; // cursor position under the finger
+
+int Ctrds_NameTap(float x, float y)
+{
+	const int gx = (int)(x * 512.0f);
+	const int gy = (int)(y * 216.0f);
+	int cursor = -1;
+
+	if (((int)SDL_GetTicks() - __atomic_load_n(&s_nameSeenAt, __ATOMIC_ACQUIRE)) > 250)
+		return 0; // not on the name screen
+
+	if ((gy >= 87) && (gy < 87 + 3 * 18) && (gx >= 113) && (gx < 113 + 13 * 22))
+		cursor = ((gy - 87) / 18) * 13 + (gx - 113) / 22;
+	else if ((gy >= 146) && (gy < 172))
+		cursor = (gx >= 370) ? 1001 : ((gx < 150) ? 1000 : -1); // SAVE, CANCEL
+
+	// The last row is 0-9 . _ and backspace (38).
+	if (((cursor >= 0) && (cursor <= 38)) || (cursor >= 1000))
+		__atomic_store_n(&s_nameTap, cursor, __ATOMIC_RELEASE);
+
+	return 1;
+}
+
+// Called once per frame by the name screen: -1 when nothing was touched.
+int Ctrds_NameTapTake(void)
+{
+	__atomic_store_n(&s_nameSeenAt, (int)SDL_GetTicks(), __ATOMIC_RELEASE);
+	return __atomic_exchange_n(&s_nameTap, -1, __ATOMIC_ACQ_REL);
+}
+
 int Josjis_OnGround(void)
 {
 	const struct GameTracker *gGT = (sdata != NULL) ? sdata->gGT : NULL;

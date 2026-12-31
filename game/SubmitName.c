@@ -272,6 +272,14 @@ s16 SubmitName_DrawMenu(u16 string)
 
 	kbPrev = kbCurr;
 
+	// A touched letter, SAVE or CANCEL.
+	const int touched = Ctrds_NameTapTake();
+	if (touched >= 0)
+	{
+		cursorPosition = touched;
+		tap = BTN_CIRCLE;
+	}
+
 	// Press Enter
 	if (NikoGetEnterKey())
 	{

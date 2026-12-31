@@ -455,6 +455,8 @@ int Josjis_HeldItem(void);
 void Josjis_SetSkillIcons(int left, int right);
 int Josjis_SkillPos(int side);
 int Josjis_OnGround(void);
+int Ctrds_NameTap(float x, float y);
+int Ctrds_NameTapTake(void);
 void Josjis_SetMeter(int elapsedMs);
 int Josjis_MeterPermille(void);
 void Josjis_Snapshot(char *out, int size);

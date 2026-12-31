@@ -1666,7 +1666,17 @@ public class CTRTouchOverlay extends View {
             if (!swiped && swipeMenu()
                     && android.os.SystemClock.uptimeMillis() - swipeAt < 600) {
                 buzz(getContext());
-                pulse(BTN_CROSS);
+                boolean handled = false;
+                try {
+                    // The name screen picks the letter under the finger itself.
+                    handled = CTRNativeActivity.nativeMenuTap(
+                            swipeX / getWidth(), swipeY / getHeight()) != 0;
+                } catch (UnsatisfiedLinkError e) {
+                    // Native not loaded yet.
+                }
+                if (!handled) {
+                    pulse(BTN_CROSS);
+                }
             }
         }
         releaseDriving(pointerId);

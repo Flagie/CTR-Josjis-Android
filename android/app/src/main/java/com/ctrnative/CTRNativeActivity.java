@@ -581,6 +581,7 @@ public class CTRNativeActivity extends SDLActivity {
 
     public static native void nativeJosjisSkillIcons(int left, int right);
     public static native int nativeJosjisOnGround();
+    public static native int nativeMenuTap(float x, float y);
     public static native void nativeJosjisMeter(int elapsedMs);
     public static native void nativeJosjisSteerValues(int turn, int drift);
 
