@@ -770,6 +770,26 @@ dontDrawSelectCharacter:
 	for (s32 playerIndex = 0; playerIndex < gGT->numPlyrNextGame; playerIndex++)
 	{
 		u16 playerSelectFlag = (u16)(1 << playerIndex);
+
+		// A touched icon: player one jumps to it and confirms it.
+		if (playerIndex == 0)
+		{
+			const int tappedIcon = Ctrds_IconTapTake();
+			b32 taken = false;
+
+			for (s32 otherPlayerIndex = 1; otherPlayerIndex < gGT->numPlyrNextGame; otherPlayerIndex++)
+			{
+				taken |= (tappedIcon == iconPerPlayer[otherPlayerIndex]);
+			}
+
+			if ((tappedIcon >= 0) && !taken && (D230.characterSelectMenuState == IN_MENU) && ((sdata->characterSelectFlags & 1) == 0))
+			{
+				D230.characterSelectPlayerState.modelMoveDir[0] = MM_CHARACTER_SELECT_MODEL_MOVE_NEXT;
+				iconPerPlayer[0] = (s16)tappedIcon;
+				sdata->buttonTapPerPlayer[0] = BTN_CROSS_one;
+			}
+		}
+
 		s16 currentIcon = iconPerPlayer[playerIndex];
 		s16 candidateIcon = currentIcon;
 		b32 playerSelectedBeforeInput = (((int)(s16)sdata->characterSelectFlags >> playerIndex) & 1U) != 0;
@@ -1174,6 +1194,7 @@ dontDrawSelectCharacter:
 
 			// Draw 2D Menu rectangle background
 			RECTMENU_DrawInnerRect(&drawRect, 0, ot);
+			Ctrds_IconSeen(iconIndex, drawRect.x, drawRect.y, drawRect.w, drawRect.h);
 		}
 	}
 

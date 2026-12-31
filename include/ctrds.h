@@ -460,6 +460,9 @@ int Ctrds_NameTapTake(void);
 // Touch menus: where the rows of the active box are, and which one was tapped.
 void Ctrds_MenuRowsSeen(const void *menu, int x, int y, int w, int rowH, int rows);
 int Ctrds_MenuTapTake(const void *menu);
+// Character select: where each unlocked icon is, and which one was tapped.
+void Ctrds_IconSeen(int icon, int x, int y, int w, int h);
+int Ctrds_IconTapTake(void);
 // BACK / START / MENU drawn by the game: bits 1, 2, 4; pressed = the same bits << 4.
 void Ctrds_SetMenuPlates(int flags);
 int Ctrds_MenuPlates(void);

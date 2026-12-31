@@ -121,30 +121,31 @@ void Ctrds_DrawMenuPlates(void)
 	{
 		int bit;
 		char *text;
-		s16 x, y, w;
-	} plates[3] = {
-	    {1, "BACK", 8, 192, 96},
-	    {2, "START", 135, 4, 88},
-	    {4, "MENU", 408, 4, 96},
+		s16 x, y, w, h;
+		int font;
+	} plates[2] = {
+	    {1, "BACK", 436, 192, 72, 21, FONT_BIG},
+	    // Small: the level select title leaves little room in this corner.
+	    {2, "START", 440, 4, 68, 13, FONT_SMALL},
 	};
 	struct GameTracker *gGT = sdata->gGT;
 	const int flags = Ctrds_MenuPlates();
 	RECT box;
 
-	for (int i = 0; i < 3; i++)
+	for (int i = 0; i < 2; i++)
 	{
 		if ((flags & plates[i].bit) == 0)
 		{
 			continue;
 		}
 
-		DecalFont_DrawLine(plates[i].text, (s16)(plates[i].x + plates[i].w / 2), (s16)(plates[i].y + 2), FONT_BIG,
+		DecalFont_DrawLine(plates[i].text, (s16)(plates[i].x + plates[i].w / 2), (s16)(plates[i].y + 2), plates[i].font,
 		                   JUSTIFY_CENTER | ((flags & (plates[i].bit << 4)) ? WHITE : ORANGE));
 
 		box.x = plates[i].x;
 		box.y = plates[i].y;
 		box.w = plates[i].w;
-		box.h = 21;
+		box.h = plates[i].h;
 		Josjis_DrawPlate(&box, gGT->pushBuffer_UI.ptrOT);
 	}
 }

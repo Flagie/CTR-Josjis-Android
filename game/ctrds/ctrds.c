@@ -1493,6 +1493,53 @@ void Ctrds_MenuRowsSeen(const void *menu, int x, int y, int w, int rowH, int row
 	__atomic_store_n(&s_rowsSeenAt, (int)SDL_GetTicks(), __ATOMIC_RELEASE);
 }
 
+// Character select icons, refreshed by the game every frame they are drawn.
+#define CTRDS_TOUCH_ICONS 16
+static struct
+{
+	int x, y, w, h, seenAt;
+} s_icons[CTRDS_TOUCH_ICONS];
+static int s_iconsSeenAt = -1000;
+static int s_iconTap = -1;
+
+void Ctrds_IconSeen(int icon, int x, int y, int w, int h)
+{
+	const int now = (int)SDL_GetTicks();
+
+	if ((icon < 0) || (icon >= CTRDS_TOUCH_ICONS))
+		return;
+
+	s_icons[icon].x = x;
+	s_icons[icon].y = y;
+	s_icons[icon].w = w;
+	s_icons[icon].h = h;
+	s_icons[icon].seenAt = now;
+	__atomic_store_n(&s_iconsSeenAt, now, __ATOMIC_RELEASE);
+}
+
+int Ctrds_IconTapTake(void)
+{
+	return __atomic_exchange_n(&s_iconTap, -1, __ATOMIC_ACQ_REL);
+}
+
+// 0: not on character select. 1: on it (a tap beside the icons does nothing).
+static int Ctrds_IconTap(int gx, int gy)
+{
+	const int now = (int)SDL_GetTicks();
+
+	if ((now - __atomic_load_n(&s_iconsSeenAt, __ATOMIC_ACQUIRE)) > 250)
+		return 0;
+
+	for (int i = 0; i < CTRDS_TOUCH_ICONS; i++)
+	{
+		if (((now - s_icons[i].seenAt) <= 250) && (gx >= s_icons[i].x) && (gx < s_icons[i].x + s_icons[i].w) && (gy >= s_icons[i].y) &&
+		    (gy < s_icons[i].y + s_icons[i].h))
+			__atomic_store_n(&s_iconTap, i, __ATOMIC_RELEASE);
+	}
+
+	return 1;
+}
+
 // Called by the menu that reads input: the tapped row, or -1.
 int Ctrds_MenuTapTake(const void *menu)
 {
@@ -1517,6 +1564,9 @@ static int Ctrds_RowTap(float x, float y)
 {
 	const int gx = (int)(x * 512.0f);
 	const int gy = (int)(y * 216.0f);
+
+	if (Ctrds_IconTap(gx, gy))
+		return 1;
 
 	if (((int)SDL_GetTicks() - __atomic_load_n(&s_rowsSeenAt, __ATOMIC_ACQUIRE)) > 250)
 		return 0;

@@ -1258,8 +1258,9 @@ public class CTRTouchOverlay extends View {
     }
 
     private android.graphics.RectF menuPlate(int bit) {
-        final float x = bit == 1 ? 8 : bit == 2 ? 135 : 408;
-        final float w = bit == 2 ? 88 : 96;
+        // BACK bottom right, START top right: clear of the lists and titles.
+        final float x = bit == 1 ? 436 : 440;
+        final float w = bit == 1 ? 72 : 68;
         final float y = bit == 1 ? 192 : 4;
         // A little taller than the frame, for the finger.
         return new android.graphics.RectF(x / 512f * getWidth(), (y - 4) / 216f * getHeight(),
@@ -1344,7 +1345,8 @@ public class CTRTouchOverlay extends View {
         }
         // MENU belongs to the main menu and character select, never gameplay.
         if (b.bit == BTN_MENU) {
-            return onMainMenu;
+            // Hidden on the touch menus for now; kept for play with a gamepad.
+            return menuOnly && onMainMenu;
         }
         if (menuOnly) {
             return false;
