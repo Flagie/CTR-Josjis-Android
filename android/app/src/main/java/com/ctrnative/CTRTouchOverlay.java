@@ -1236,7 +1236,67 @@ public class CTRTouchOverlay extends View {
     }
 
     /** Menus only need the stick, X, triangle and START. */
+    // Menus: swipe to move the cursor, tap to confirm. No stick, no X.
+    private int swipeId = -1;
+    private float swipeX;
+    private float swipeY;
+    private boolean swiped;
+    private long swipeAt;
+    private int pulseBit = 0;
+    private boolean pulsing = false;
+    private final java.util.ArrayDeque<Integer> pulses = new java.util.ArrayDeque<>();
+
+    private boolean swipeMenu() {
+        return !raceMode && !editMode && !menuOnly && !driving();
+    }
+
+    private void swipeMove(float x, float y) {
+        final float step = getHeight() * 0.09f;
+        final float dx = x - swipeX;
+        final float dy = y - swipeY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < step) {
+            return;
+        }
+        swiped = true;
+        swipeX = x;
+        swipeY = y;
+        if (Math.abs(dy) >= Math.abs(dx)) {
+            // Like scrolling a list: finger up moves down the list.
+            pulse(dy < 0 ? BTN_DOWN : BTN_UP);
+        } else {
+            pulse(dx < 0 ? BTN_LEFT : BTN_RIGHT);
+        }
+    }
+
+    /** Queues one short press, long enough for a 30 fps game to see. */
+    private void pulse(int bit) {
+        if (pulses.size() < 8) {
+            pulses.add(bit);
+        }
+        if (!pulsing) {
+            nextPulse();
+        }
+    }
+
+    private void nextPulse() {
+        final Integer bit = pulses.poll();
+        pulsing = bit != null;
+        if (bit == null) {
+            return;
+        }
+        pulseBit = bit;
+        push();
+        postDelayed(() -> {
+            pulseBit = 0;
+            push();
+            postDelayed(this::nextPulse, 70);
+        }, 70);
+    }
+
     private boolean isShown(Btn b) {
+        if (b.bit == BTN_CROSS && swipeMenu()) {
+            return false;
+        }
         // Auto drive has its own fixed set, see driveButtons.
         if (driving()) {
             return false;
@@ -1259,6 +1319,9 @@ public class CTRTouchOverlay extends View {
             return;
         }
         raceMode = race;
+        pulses.clear();
+        swipeId = -1;
+        stickPointerId = -1;
         for (Btn b : buttons) {
             if (!isShown(b)) {
                 b.pointerId = -1;
@@ -1292,7 +1355,7 @@ public class CTRTouchOverlay extends View {
             return;
         }
 
-        if (!menuOnly) {
+        if (!menuOnly && !swipeMenu()) {
             drawStick(canvas);
         }
 
@@ -1458,6 +1521,10 @@ public class CTRTouchOverlay extends View {
                 final int id = event.getPointerId(i);
                 if (id == stickPointerId) {
                     moveStick(event.getX(i), event.getY(i));
+                } else if (id == swipeId) {
+                    if (swipeMenu()) {
+                        swipeMove(event.getX(i), event.getY(i));
+                    }
                 } else if (!isClaimed(id)) {
                     // A finger that is down but owns nothing. Normally that
                     // cannot happen, because ACTION_DOWN claims it -- but a
@@ -1532,6 +1599,17 @@ public class CTRTouchOverlay extends View {
             }
         }
 
+        if (swipeMenu()) {
+            if (swipeId < 0) {
+                swipeId = pointerId;
+                swipeX = x;
+                swipeY = y;
+                swiped = false;
+                swipeAt = android.os.SystemClock.uptimeMillis();
+            }
+            return;
+        }
+
         // Anything in the lower-left quadrant that missed a button grabs the
         // stick, so the thumb does not have to find the well exactly.
         if (!menuOnly && stickPointerId < 0 && (Math.hypot(x - stickCx, y - stickCy) <= stickR * 1.2f
@@ -1567,7 +1645,7 @@ public class CTRTouchOverlay extends View {
 
     /** Whether this pointer currently owns a button or the stick. */
     private boolean isClaimed(int pointerId) {
-        if (pointerId == stickPointerId || isDrivingPointer(pointerId)) {
+        if (pointerId == stickPointerId || pointerId == swipeId || isDrivingPointer(pointerId)) {
             return true;
         }
 
@@ -1581,6 +1659,16 @@ public class CTRTouchOverlay extends View {
     }
 
     private void release(int pointerId) {
+        if (pointerId < 0) {
+            swipeId = -1;
+        } else if (pointerId == swipeId) {
+            swipeId = -1;
+            if (!swiped && swipeMenu()
+                    && android.os.SystemClock.uptimeMillis() - swipeAt < 600) {
+                buzz(getContext());
+                pulse(BTN_CROSS);
+            }
+        }
         releaseDriving(pointerId);
         for (Btn b : buttons) {
             // Lifting the X thumb drops whatever it had slid onto.
@@ -1669,6 +1757,10 @@ public class CTRTouchOverlay extends View {
             if (b.down()) {
                 mask &= ~b.bit;
             }
+        }
+
+        if (pulseBit != 0) {
+            mask &= ~pulseBit;
         }
 
         int ax = 0;
