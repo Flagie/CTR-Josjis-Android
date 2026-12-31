@@ -102,6 +102,10 @@ public final class CTRNativeLauncherActivity extends Activity {
         ((android.hardware.input.InputManager) getSystemService(INPUT_SERVICE))
                 .registerInputDeviceListener(padListener, null);
         updatePadRows();
+        // The exit popup in the game can switch the control mode. The game runs
+        // in its own process, so ask for the file to be read again.
+        getSharedPreferences("experimental", MODE_PRIVATE | MODE_MULTI_PROCESS);
+        updateLayoutButton();
 
         // The game rewrites this file whenever a setting is changed from the
         // in-game menu, so coming back from a session means re-reading it rather
@@ -350,11 +354,12 @@ public final class CTRNativeLauncherActivity extends Activity {
         settingsButton.setOnClickListener(view -> showSettings(true));
         page.addView(settingsButton, menuButton());
 
-        Button layoutButton = new Button(this);
+        layoutButton = new Button(this);
         slant(layoutButton, false);
         layoutButton.setText(t("Edit touch buttons", "Atur posisi tombol sentuh"));
         layoutButton.setOnClickListener(view -> CTRTouchOverlay.showEditor(this));
         page.addView(layoutButton, menuButton());
+        updateLayoutButton();
 
         TextView credits = makeText(t("Original source: ", "Sumber asli: ")
                 + "CTR Fusion (GPL-3.0): https://github.com/Ufoex/ctr-native-fusion\n"
@@ -403,6 +408,15 @@ public final class CTRNativeLauncherActivity extends Activity {
     private TextView discLine;
     private LinearLayout discInfo;
     private Button homeLogButton;
+    private Button layoutButton;
+
+    /** Josjis Movement has no buttons to arrange, so the editor entry is hidden. */
+    private void updateLayoutButton() {
+        if (layoutButton != null) {
+            layoutButton.setVisibility(
+                    CTRTouchOverlay.autoDrive(this) ? View.GONE : View.VISIBLE);
+        }
+    }
 
     /** The home log button only exists while debug mode is switched on. */
     private void updateHomeLogButton() {
@@ -1037,6 +1051,7 @@ public final class CTRNativeLauncherActivity extends Activity {
         auto.setOnClickListener(view -> {
             CTRTouchOverlay.setAutoDrive(this, !CTRTouchOverlay.autoDrive(this));
             auto.setText(autoDriveLabel());
+            updateLayoutButton();
         });
 
         Button steer = addActionRow(rows, t("Josjis steering", "Belok Josjis"),

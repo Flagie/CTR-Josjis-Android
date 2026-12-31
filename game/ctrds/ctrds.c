@@ -337,6 +337,18 @@ enum CtrdsSetting
 // this back to CTRDS_SET_ALL to show it again.
 #define CTRDS_SET_COUNT CTRDS_SET_ONLINE
 
+// The single-screen list, in game units (512x216). Each row is one menu box.
+#define CTRDS_LIST_ROWS 7
+#define CTRDS_LIST_X    40
+#define CTRDS_LIST_W    432
+#define CTRDS_LIST_Y    32
+#define CTRDS_LIST_STEP 22
+#define CTRDS_LIST_MINUS_X 300
+#define CTRDS_LIST_VALUE_X 376
+#define CTRDS_LIST_PLUS_X  452
+static int s_listFirst = 0;
+static int s_listTap = -1; // gx << 16 | gy, from the touch thread
+
 // The caps offered on the panel. 480 is "uncapped" in practice: the hardware
 // runs out long before the pacing does.
 internal const int s_ctrdsFpsSteps[] = {30, 60, 90, 120, CTRDS_FPS_UNLIMITED};
@@ -804,42 +816,45 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 	// puts our panel on top instead.
 	ot = gGT->pushBuffer_UI.ptrOT;
 
-	// Within one OT slot the first prim linked is drawn on top, so this goes
-	// front to back: text, highlight bar, panel, frame, then the dimmed screen.
+	// Drawn like the game's own menus: one box per row. Within one OT slot the
+	// first prim linked is drawn on top, so this goes front to back.
 	{
-		const int visibleRows = 10;
-		const int rowHeight = 15;
-		const s16 centreX = (s16)(SCREEN_WIDTH / 2);
-		const s16 panelW = 420;
-		const s16 panelH = 204;
-		const s16 panelX = (s16)((SCREEN_WIDTH - panelW) / 2);
-		const s16 panelY = (s16)((CTRDS_GAME_HEIGHT - panelH) / 2);
-		const s16 rowsY = (s16)(panelY + 30);
 		struct CtrdsOnlineStatus st;
-		const char *footer = "L/R CHANGE   TRIANGLE: CLOSE";
+		const char *footer = "SWIPE TO SCROLL";
 		char line[96];
 		RECT box;
-		int first = s_ctrdsSetting - visibleRows / 2;
 		int i;
 
-		if (first > CTRDS_SET_COUNT - visibleRows)
+		// Scroll only as far as needed, so a tapped row stays under the finger.
+		if (s_ctrdsSetting < s_listFirst)
 		{
-			first = CTRDS_SET_COUNT - visibleRows;
+			s_listFirst = s_ctrdsSetting;
 		}
-		if (first < 0)
+		if (s_ctrdsSetting >= s_listFirst + CTRDS_LIST_ROWS)
 		{
-			first = 0;
+			s_listFirst = s_ctrdsSetting - CTRDS_LIST_ROWS + 1;
 		}
 
-		DecalFont_DrawLineOT("SETTINGS", centreX, panelY + 6, FONT_BIG, JUSTIFY_CENTER | ORANGE, ot);
+		DecalFont_DrawLineOT("SETTINGS", (s16)(SCREEN_WIDTH / 2), 8, FONT_BIG, JUSTIFY_CENTER | ORANGE, ot);
 
-		for (i = 0; (i < visibleRows) && (first + i < CTRDS_SET_COUNT); i++)
+		// Same place as the BACK touch button.
+		DecalFont_DrawLineOT("BACK", 472, 194, FONT_BIG, JUSTIFY_CENTER | ORANGE, ot);
+
+		Ctrds_OnlineGetStatus(&st);
+		if (Ctrds_OnlineEnabled() && (st.message[0] != '\0'))
 		{
-			const int row = first + i;
+			footer = st.message;
+		}
+		DecalFont_DrawLineOT((char *)footer, CTRDS_LIST_X, 200, FONT_SMALL, PERIWINKLE, ot);
+
+		for (i = 0; (i < CTRDS_LIST_ROWS) && (s_listFirst + i < CTRDS_SET_COUNT); i++)
+		{
+			const int row = s_listFirst + i;
 			const int color = (row == s_ctrdsSetting) ? WHITE : ORANGE;
-			const s16 y = (s16)(rowsY + i * rowHeight);
+			const s16 y = (s16)(CTRDS_LIST_Y + i * CTRDS_LIST_STEP);
 			char *label;
 			char *value;
+			int font = FONT_BIG;
 
 			// Lines read "M LABEL  VALUE"; drop the marker and split in two.
 			Ctrds_FormatSetting(row, line, sizeof(line));
@@ -851,42 +866,41 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 				*value = '\0';
 				value += 2;
 
-				DecalFont_DrawLineOT(value, panelX + panelW - 16, y, FONT_SMALL, JUSTIFY_RIGHT | color, ot);
+				DecalFont_DrawLineOT("-", CTRDS_LIST_MINUS_X, (s16)(y + 2), FONT_BIG, JUSTIFY_CENTER | color, ot);
+				DecalFont_DrawLineOT(value, CTRDS_LIST_VALUE_X, (s16)(y + 6), FONT_SMALL, JUSTIFY_CENTER | color, ot);
+				DecalFont_DrawLineOT("+", CTRDS_LIST_PLUS_X, (s16)(y + 2), FONT_BIG, JUSTIFY_CENTER | color, ot);
 			}
 
-			DecalFont_DrawLineOT(label, panelX + 16, y, FONT_SMALL, color, ot);
+			// Long names would run into the minus sign in the big font.
+			if (DecalFont_GetLineWidth(label, FONT_BIG) > (CTRDS_LIST_MINUS_X - CTRDS_LIST_X - 30))
+			{
+				font = FONT_SMALL;
+			}
+			DecalFont_DrawLineOT(label, CTRDS_LIST_X + 12, (s16)(y + ((font == FONT_BIG) ? 2 : 6)), font, color, ot);
+
+			box.x = CTRDS_LIST_X;
+			box.y = y;
+			box.w = CTRDS_LIST_W;
+			box.h = CTRDS_LIST_STEP - 2;
+			if (row == s_ctrdsSetting)
+			{
+				CTR_Box_DrawClearBox(&box, (Color *)&sdata->menuRowHighlight_Normal, 1, ot);
+			}
+			RECTMENU_DrawInnerRect(&box, 0, ot);
 		}
 
-		Ctrds_OnlineGetStatus(&st);
-		if (Ctrds_OnlineEnabled() && (st.message[0] != '\0'))
-		{
-			footer = st.message;
-		}
-		DecalFont_DrawLineOT((char *)footer, centreX, panelY + panelH - 13, FONT_SMALL, JUSTIFY_CENTER | PERIWINKLE, ot);
+		box.x = 436;
+		box.y = 192;
+		box.w = 72;
+		box.h = 21;
+		RECTMENU_DrawOuterRect_LowLevel(&box, 1, 1, MakeColor(0xff, 0x8c, 0x00), 0, ot);
 
-		// Highlight behind the selected row.
-		box.x = panelX + 8;
-		box.y = (s16)(rowsY + (s_ctrdsSetting - first) * rowHeight - 3);
-		box.w = panelW - 16;
-		box.h = rowHeight - 1;
-		CTR_Box_DrawSolidBox(&box, MakeColor(190, 80, 0), ot);
-
-		box.x = panelX;
-		box.y = panelY;
-		box.w = panelW;
-		box.h = panelH;
-		CTR_Box_DrawSolidBox(&box, MakeColor(24, 20, 28), ot);
-
-		box.x = panelX - 4;
-		box.y = panelY - 3;
-		box.w = panelW + 8;
-		box.h = panelH + 6;
-		CTR_Box_DrawSolidBox(&box, MakeColor(255, 128, 0), ot);
-
+		// Dim whatever menu is behind.
 		box.x = 0;
 		box.y = 0;
 		box.w = SCREEN_WIDTH;
 		box.h = CTRDS_GAME_HEIGHT;
+		RECTMENU_DrawInnerRect(&box, 0, ot);
 		RECTMENU_DrawInnerRect(&box, 0, ot);
 	}
 }
@@ -924,7 +938,7 @@ void Ctrds_DrawFps(struct GameTracker *gGT)
 		}
 	}
 
-	if ((Ctrds_MenuPlates() != 0) && Ctrds_MenuAvailableHere())
+	if ((Ctrds_MenuPlates() != 0) && !s_ctrdsMenuOpen && Ctrds_MenuAvailableHere())
 	{
 		Ctrds_DrawMenuPlates();
 	}
@@ -1189,6 +1203,34 @@ void Ctrds_MaskMenuInput(struct GamepadSystem *gGamepads)
 		}
 
 		s_debounceMs = 0;
+	}
+
+	{
+		const int tap = __atomic_exchange_n(&s_listTap, -1, __ATOMIC_ACQ_REL);
+
+		if (tap >= 0)
+		{
+			const int gx = tap >> 16;
+			const int gy = tap & 0xFFFF;
+			const int i = (gy >= CTRDS_LIST_Y) ? (gy - CTRDS_LIST_Y) / CTRDS_LIST_STEP : -1;
+
+			if ((i >= 0) && (i < CTRDS_LIST_ROWS) && (s_listFirst + i < CTRDS_SET_COUNT) && (gx >= CTRDS_LIST_X) &&
+			    (gx < CTRDS_LIST_X + CTRDS_LIST_W))
+			{
+				s_ctrdsSetting = s_listFirst + i;
+
+				if (s_ctrdsSetting == CTRDS_SET_EXIT_GAME)
+				{
+					Ctrds_AdjustSetting(1);
+				}
+				else if (gx >= CTRDS_LIST_MINUS_X - 24)
+				{
+					// Minus steps down; the value and plus step up.
+					Ctrds_AdjustSetting((gx < CTRDS_LIST_MINUS_X + 24) ? -1 : 1);
+				}
+			}
+			return;
+		}
 	}
 
 	// Triangle is the game's own "back", and the touch controls show it here.
@@ -1564,6 +1606,14 @@ static int Ctrds_RowTap(float x, float y)
 {
 	const int gx = (int)(x * 512.0f);
 	const int gy = (int)(y * 216.0f);
+
+	// The settings list covers everything else while it is open.
+	if (__atomic_load_n(&s_ctrdsMenuOpen, __ATOMIC_ACQUIRE) && !Ctrds_SecondScreen())
+	{
+		if ((gx >= 0) && (gy >= 0))
+			__atomic_store_n(&s_listTap, (gx << 16) | gy, __ATOMIC_RELEASE);
+		return 1;
+	}
 
 	if (Ctrds_IconTap(gx, gy))
 		return 1;
