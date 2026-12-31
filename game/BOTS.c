@@ -1393,6 +1393,14 @@ UpdateTireColorTimer:
 					additionalVelocity = 0x6900;
 				}
 
+#if defined(CTR_NATIVE)
+				if (g_golf.on)
+				{
+					// This part comes from a speed stat that Golf Kart already
+					// lowered; undo that so the cut below applies only once.
+					additionalVelocity = additionalVelocity * 100 / g_golf.speed;
+				}
+#endif
 				botVelocity = CTR_MipsAddLo(botVelocity, additionalVelocity);
 
 				if (botVelocity < 0x5dc1)

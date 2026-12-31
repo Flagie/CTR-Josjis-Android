@@ -316,6 +316,7 @@ struct GolfKart
 	int nos;      // 0 off, 1 three a lap, 2 earned by drifting
 	int driftNos; // 1 = nos allowed while drifting
 	int speed;    // percent: 50, 60 or 75
+	int catchUp;  // 1 = everyone but the leader gets a small boost now and then
 };
 extern struct GolfKart g_golf;
 struct Driver;

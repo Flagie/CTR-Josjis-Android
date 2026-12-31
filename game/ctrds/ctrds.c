@@ -1401,10 +1401,38 @@ int Josjis_ScaleSteer(int strength)
 {
 	return josjisRampSteer(strength) * __atomic_load_n(&s_josjisSlide, __ATOMIC_ACQUIRE) / 100;
 }
-struct GolfKart g_golf = {0, 2, 1, 60};
+struct GolfKart g_golf = {0, 2, 1, 60, 0};
 static int s_golfStock;
 static int s_golfDriftMs;
 static int s_golfLap;
+static int s_golfCatchMs;
+
+static void golfCatchUp(struct GameTracker *gGT)
+{
+	if (!g_golf.catchUp || (gGT->trafficLightsTimer > 0) || !Ctrds_InRace())
+	{
+		s_golfCatchMs = 0;
+		return;
+	}
+
+	s_golfCatchMs += gGT->elapsedTimeMS;
+	if (s_golfCatchMs < 8000)
+	{
+		return;
+	}
+	s_golfCatchMs = 0;
+
+	for (int i = 0; i < 8; i++)
+	{
+		struct Driver *d = gGT->drivers[i];
+
+		if ((d != NULL) && (d->driverRank > 0) && ((d->actionsFlagSet & ACTION_RACE_FINISHED) == 0))
+		{
+			// Computer karts use their own boost type.
+			VehFire_Increment(d, 0x1e0, (i < gGT->numPlyrCurrGame) ? 0 : 2, 0x40);
+		}
+	}
+}
 
 void Golf_Frame(void)
 {
@@ -1415,6 +1443,8 @@ void Golf_Frame(void)
 	{
 		return;
 	}
+
+	golfCatchUp(gGT);
 
 	// New race, or a new lap in the three-a-lap rule.
 	if ((gGT->trafficLightsTimer > 0) || ((g_golf.nos == 1) && (d->lapIndex > s_golfLap)))
@@ -1478,13 +1508,15 @@ const char *Golf_MenuString(int id)
 	case 0x2F9:
 		return "GOLF KART";
 	case 0x2F0:
-		return (g_golf.nos == 0) ? "NOS: MATI" : (g_golf.nos == 1) ? "NOS: 3 PER LAP" : "NOS: DARI DRIFT";
+		return (g_golf.nos == 0) ? "NOS: OFF" : (g_golf.nos == 1) ? "NOS: 3 PER LAP" : "NOS: FROM DRIFT";
 	case 0x2F1:
-		return g_golf.driftNos ? "NOS NGEPOT: BOLEH" : "NOS NGEPOT: TIDAK";
+		return g_golf.driftNos ? "DRIFT NOS: YES" : "DRIFT NOS: NO";
 	case 0x2F2:
 		return (g_golf.speed == 50) ? "SPEED: 50" : (g_golf.speed == 75) ? "SPEED: 75" : "SPEED: 60";
 	case 0x2F3:
-		return "MULAI";
+		return "START";
+	case 0x2F4:
+		return g_golf.catchUp ? "CATCH UP: ON" : "CATCH UP: OFF";
 	default:
 		return NULL;
 	}

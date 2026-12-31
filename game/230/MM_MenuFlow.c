@@ -73,7 +73,8 @@ static struct MenuRow s_rowsGolfKart[] = {
     {0x2F0, 0, 1, 0, 0},
     {0x2F1, 0, 2, 1, 1},
     {0x2F2, 1, 3, 2, 2},
-    {0x2F3, 2, 3, 3, 3},
+    {0x2F4, 2, 4, 3, 3},
+    {0x2F3, 3, 4, 4, 4},
     {RECTMENU_STRING_NONE},
 };
 
@@ -94,12 +95,20 @@ static void MM_MenuProc_GolfKart(struct RectMenu *menu)
 		g_golf.speed = (g_golf.speed == 50) ? 60 : (g_golf.speed == 60) ? 75 : 50;
 		break;
 	case 3:
-		// From here it is an ordinary Arcade set-up.
+		g_golf.catchUp = !g_golf.catchUp;
+		break;
+	case 4:
+	{
+		// From here it is an ordinary Arcade set-up. The race type box takes
+		// this one's place, so the stack is no taller than Arcade's.
+		struct RectMenu *mainMenu = menu->ptrPrevBox_InHierarchy;
+
 		g_golf.on = 1;
 		sdata->gGT->gameMode1 |= ARCADE_MODE;
-		menu->ptrNextBox_InHierarchy = &D230.menuRaceType;
-		menu->state |= ONLY_DRAW_TITLE | DRAW_NEXT_MENU_IN_HIERARCHY;
+		mainMenu->ptrNextBox_InHierarchy = &D230.menuRaceType;
+		D230.menuRaceType.ptrPrevBox_InHierarchy = mainMenu;
 		break;
+	}
 	}
 }
 
