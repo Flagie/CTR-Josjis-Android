@@ -937,7 +937,10 @@ void MainFreeze_MenuPtrDefault(struct RectMenu *menu)
 	// stringID 0x2FF: "CAMERA: ..." (cycles camera preset in-place)
 	if (stringID == 0x2FF)
 	{
-		g_ctrds.camMode = (g_ctrds.camMode + 1) % 5;
+		// Cycle from nearest to farthest: Driver, Close, Normal, Far, Drone.
+		// The next mode for each of 0 normal, 1 close, 2 far, 3 driver, 4 drone.
+		static const int nextCamMode[5] = {2, 0, 4, 1, 3};
+		g_ctrds.camMode = nextCamMode[((g_ctrds.camMode >= 0) && (g_ctrds.camMode <= 4)) ? g_ctrds.camMode : 0];
 		Ctrds_SaveConfig();
 		OtherFX_Play(1, 1);
 		return;
