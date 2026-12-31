@@ -1259,9 +1259,9 @@ public class CTRTouchOverlay extends View {
 
     private android.graphics.RectF menuPlate(int bit) {
         // BACK bottom right, START top right: clear of the lists and titles.
-        final float x = bit == 1 ? 436 : 440;
-        final float w = bit == 1 ? 72 : 68;
-        final float y = bit == 1 ? 192 : 4;
+        final float x = 438;
+        final float w = 68;
+        final float y = bit == 1 ? 198 : 4;
         // A little taller than the frame, for the finger.
         return new android.graphics.RectF(x / 512f * getWidth(), (y - 4) / 216f * getHeight(),
                 (x + w) / 512f * getWidth(), (y + 25) / 216f * getHeight());

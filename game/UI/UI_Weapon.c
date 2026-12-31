@@ -124,9 +124,10 @@ void Ctrds_DrawMenuPlates(void)
 		s16 x, y, w, h;
 		int font;
 	} plates[2] = {
-	    {1, "BACK", 436, 192, 72, 21, FONT_BIG},
+	    // BACK sits below the main menu box and its shadow.
+	    {1, "BACK", 438, 198, 68, 16, FONT_SMALL},
 	    // Small: the level select title leaves little room in this corner.
-	    {2, "START", 440, 4, 68, 13, FONT_SMALL},
+	    {2, "START", 438, 4, 68, 16, FONT_SMALL},
 	};
 	struct GameTracker *gGT = sdata->gGT;
 	const int flags = Ctrds_MenuPlates();
@@ -140,7 +141,7 @@ void Ctrds_DrawMenuPlates(void)
 			continue;
 		}
 
-		DecalFont_DrawLine(plates[i].text, (s16)(plates[i].x + plates[i].w / 2), (s16)(plates[i].y + 2), plates[i].font,
+		DecalFont_DrawLine(plates[i].text, (s16)(plates[i].x + plates[i].w / 2), (s16)(plates[i].y + 4), plates[i].font,
 		                   JUSTIFY_CENTER | ((flags & (plates[i].bit << 4)) ? WHITE : ORANGE));
 
 		box.x = plates[i].x;
@@ -148,6 +149,12 @@ void Ctrds_DrawMenuPlates(void)
 		box.w = plates[i].w;
 		box.h = plates[i].h;
 		Josjis_DrawPlate(&box, gGT->pushBuffer_UI.ptrOT);
+
+		// A short shadow, added after the plate so it ends up behind it.
+		Color shadow = {.self = 0};
+		box.x += 3;
+		box.y += 2;
+		CTR_Box_DrawClearBox(&box, &shadow, 0, gGT->pushBuffer_UI.ptrOT);
 	}
 }
 

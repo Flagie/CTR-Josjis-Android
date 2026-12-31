@@ -349,6 +349,22 @@ void RECTMENU_DrawFullRect(struct RectMenu *menu, RECT *inner)
 }
 
 
+// Height of one row. The pause and lap menus are tapped with a finger, so their
+// rows are taller than the retail ones.
+static int RECTMENU_TouchRowHeight(const struct RectMenu *m, int lineHeight)
+{
+	if ((m == &data.menuArcadeRace) || (m == &data.menuAdvRace) || (m == &data.menuBattle)
+	    || (m == &data.menuAdvHub) || (m == &data.menuAdvCup))
+	{
+		return 14;
+	}
+	if (m == &D230.menuLapSel)
+	{
+		return 16;
+	}
+	return lineHeight;
+}
+
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x80045b1c-0x80045c50.
 void RECTMENU_GetHeight(struct RectMenu *m, s16 *height, b32 boolCheckSubmenu)
 {
@@ -374,7 +390,7 @@ void RECTMENU_GetHeight(struct RectMenu *m, s16 *height, b32 boolCheckSubmenu)
 			// add rows
 			for (row = m->rows; row->stringIndex != -1; row++)
 			{
-				*height += lineHeight;
+				*height += RECTMENU_TouchRowHeight(m, lineHeight);
 			}
 		}
 
@@ -552,7 +568,11 @@ void RECTMENU_DrawSelf(struct RectMenu *menu, int posX, s16 posY, s16 menuWidth)
 		}
 	}
 	local_48 = data.font_charPixHeight[1] + 3;
-LAB_80045e94:
+LAB_80045e94:;
+
+	// Taller rows for touch, with the text centred in each one.
+	const int textDrop = (RECTMENU_TouchRowHeight(menu, sVar7) - sVar7) / 2;
+	sVar7 = (s16)RECTMENU_TouchRowHeight(menu, sVar7);
 
 	local_60 = 0;
 	menu->posX_prev = menu->posX_curr;
@@ -652,7 +672,7 @@ LAB_80045e94:
 						sVar4 = (s16)(posX + menu->posX_prev + local_30);
 						index = posX_prev;
 					}
-					DecalFont_DrawLine(titleString, sVar4, posY_prev, index, textFlags);
+					DecalFont_DrawLine(titleString, sVar4, posY_prev + textDrop, index, textFlags);
 				}
 				posY_prev += sVar7;
 			}
