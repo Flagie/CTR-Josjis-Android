@@ -2,6 +2,10 @@
 
 #include "ctrds.h"
 
+// First-person test: how far the Driver camera sits in front of the kart's
+// centre, past the driver's head. It used to sit 0x28 behind the centre.
+#define CAM_DRIVER_EYE_FORWARD 0x30
+
 
 enum
 {
@@ -802,7 +806,7 @@ void CAM_FollowDriver_AngleAxis(struct CameraDC *cDC, struct Driver *d, struct C
 			case 3: // Driver POV (wheel & hands visible)
 				eyeOff.x = 0;
 				eyeOff.y = 0x52;
-				eyeOff.z = -0x28;
+				eyeOff.z = CAM_DRIVER_EYE_FORWARD;
 				lookOff.x = 0;
 				lookOff.y = 0x38;
 				lookOff.z = 0x160;
@@ -1291,7 +1295,7 @@ void CAM_FollowDriver_Normal(struct CameraDC *cDC, struct Driver *d, SVec3 *push
 		camVertDist = (s16)(camVertDist + 0x20);
 		break;
 	case 3: // Driver POV (wheel & hands visible)
-		cam->rot.z = 0x28;
+		cam->rot.z = -CAM_DRIVER_EYE_FORWARD;
 		camVertDist = 0x52;
 		break;
 	case 4: // Drone POV (high overhead follow-cam, clamped for indoor tracks)
