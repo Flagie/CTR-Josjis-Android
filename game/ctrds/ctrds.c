@@ -924,6 +924,11 @@ void Ctrds_DrawFps(struct GameTracker *gGT)
 		}
 	}
 
+	if ((Ctrds_MenuPlates() != 0) && Ctrds_MenuAvailableHere())
+	{
+		Ctrds_DrawMenuPlates();
+	}
+
 	// Josjis Movement's START and REM, in every kind of race.
 	if ((Josjis_SkillPos(0) != 0) && Ctrds_MenuAvailableHere())
 	{
@@ -1469,6 +1474,59 @@ int Josjis_MeterPermille(void)
 static int s_nameSeenAt = -1000;
 static int s_nameTap = -1; // cursor position under the finger
 
+// The rows of the menu box that takes input, written by the game thread while it
+// draws and read by the touch thread. A stale or torn read only misses a tap.
+static const void *s_rowsMenu = NULL;
+static int s_rowsX, s_rowsY, s_rowsW, s_rowsH, s_rowsCount;
+static int s_rowsSeenAt = -1000;
+static int s_rowTap = -1;
+static int s_menuPlates = 0;
+
+void Ctrds_MenuRowsSeen(const void *menu, int x, int y, int w, int rowH, int rows)
+{
+	s_rowsMenu = menu;
+	s_rowsX = x;
+	s_rowsY = y;
+	s_rowsW = w;
+	s_rowsH = rowH;
+	s_rowsCount = rows;
+	__atomic_store_n(&s_rowsSeenAt, (int)SDL_GetTicks(), __ATOMIC_RELEASE);
+}
+
+// Called by the menu that reads input: the tapped row, or -1.
+int Ctrds_MenuTapTake(const void *menu)
+{
+	if (menu != s_rowsMenu)
+		return -1;
+
+	return __atomic_exchange_n(&s_rowTap, -1, __ATOMIC_ACQ_REL);
+}
+
+void Ctrds_SetMenuPlates(int flags)
+{
+	__atomic_store_n(&s_menuPlates, flags, __ATOMIC_RELEASE);
+}
+
+int Ctrds_MenuPlates(void)
+{
+	return __atomic_load_n(&s_menuPlates, __ATOMIC_ACQUIRE);
+}
+
+// 0: no menu box on screen. 1: there is one (a tap outside its rows does nothing).
+static int Ctrds_RowTap(float x, float y)
+{
+	const int gx = (int)(x * 512.0f);
+	const int gy = (int)(y * 216.0f);
+
+	if (((int)SDL_GetTicks() - __atomic_load_n(&s_rowsSeenAt, __ATOMIC_ACQUIRE)) > 250)
+		return 0;
+
+	if ((s_rowsH > 0) && (gx >= s_rowsX) && (gx < s_rowsX + s_rowsW) && (gy >= s_rowsY) && (gy < s_rowsY + s_rowsH * s_rowsCount))
+		__atomic_store_n(&s_rowTap, (gy - s_rowsY) / s_rowsH, __ATOMIC_RELEASE);
+
+	return 1;
+}
+
 int Ctrds_NameTap(float x, float y)
 {
 	const int gx = (int)(x * 512.0f);
@@ -1476,7 +1534,7 @@ int Ctrds_NameTap(float x, float y)
 	int cursor = -1;
 
 	if (((int)SDL_GetTicks() - __atomic_load_n(&s_nameSeenAt, __ATOMIC_ACQUIRE)) > 250)
-		return 0; // not on the name screen
+		return Ctrds_RowTap(x, y); // not on the name screen
 
 	if ((gy >= 87) && (gy < 87 + 3 * 18) && (gx >= 113) && (gx < 113 + 13 * 22))
 		cursor = ((gy - 87) / 18) * 13 + (gx - 113) / 22;

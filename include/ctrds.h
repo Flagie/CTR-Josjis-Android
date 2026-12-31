@@ -457,6 +457,13 @@ int Josjis_SkillPos(int side);
 int Josjis_OnGround(void);
 int Ctrds_NameTap(float x, float y);
 int Ctrds_NameTapTake(void);
+// Touch menus: where the rows of the active box are, and which one was tapped.
+void Ctrds_MenuRowsSeen(const void *menu, int x, int y, int w, int rowH, int rows);
+int Ctrds_MenuTapTake(const void *menu);
+// BACK / START / MENU drawn by the game: bits 1, 2, 4; pressed = the same bits << 4.
+void Ctrds_SetMenuPlates(int flags);
+int Ctrds_MenuPlates(void);
+void Ctrds_DrawMenuPlates(void);
 void Josjis_SetMeter(int elapsedMs);
 int Josjis_MeterPermille(void);
 void Josjis_Snapshot(char *out, int size);

@@ -113,6 +113,42 @@ void Josjis_DrawTouchPlates(void)
 	Josjis_DrawPlate(&box, gGT->pushBuffer_UI.ptrOT);
 }
 
+// The touch buttons of the menus, in the same style as START and BRAKE.
+void Ctrds_DrawMenuPlates(void)
+{
+	// x positions and widths match menuPlate() in CTRTouchOverlay.
+	static const struct
+	{
+		int bit;
+		char *text;
+		s16 x, y, w;
+	} plates[3] = {
+	    {1, "BACK", 8, 192, 96},
+	    {2, "START", 135, 4, 88},
+	    {4, "MENU", 408, 4, 96},
+	};
+	struct GameTracker *gGT = sdata->gGT;
+	const int flags = Ctrds_MenuPlates();
+	RECT box;
+
+	for (int i = 0; i < 3; i++)
+	{
+		if ((flags & plates[i].bit) == 0)
+		{
+			continue;
+		}
+
+		DecalFont_DrawLine(plates[i].text, (s16)(plates[i].x + plates[i].w / 2), (s16)(plates[i].y + 2), FONT_BIG,
+		                   JUSTIFY_CENTER | ((flags & (plates[i].bit << 4)) ? WHITE : ORANGE));
+
+		box.x = plates[i].x;
+		box.y = plates[i].y;
+		box.w = plates[i].w;
+		box.h = 21;
+		Josjis_DrawPlate(&box, gGT->pushBuffer_UI.ptrOT);
+	}
+}
+
 void UI_Weapon_DrawSelf(s16 posX, s16 posY, s16 scale, struct Driver *d)
 
 {

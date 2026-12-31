@@ -952,6 +952,7 @@ public class CTRTouchOverlay extends View {
     @Override
     protected void onVisibilityChanged(View changed, int visibility) {
         super.onVisibilityChanged(changed, visibility);
+        updatePlates();
         // Never leave the gas held while the controls are hidden.
         if (changed == this && autoDriveOn) {
             release(-1);
@@ -1250,6 +1251,43 @@ public class CTRTouchOverlay extends View {
         return !raceMode && !editMode && !menuOnly && !driving();
     }
 
+    // In the menus BACK (triangle), START and MENU are drawn by the game, at fixed
+    // places. Positions are in its 512x216 screen, see Ctrds_DrawMenuPlates.
+    private static int plateBit(int btn) {
+        return btn == BTN_TRIANGLE ? 1 : btn == BTN_START ? 2 : btn == BTN_MENU ? 4 : 0;
+    }
+
+    private android.graphics.RectF menuPlate(int bit) {
+        final float x = bit == 1 ? 8 : bit == 2 ? 135 : 408;
+        final float w = bit == 2 ? 88 : 96;
+        final float y = bit == 1 ? 192 : 4;
+        // A little taller than the frame, for the finger.
+        return new android.graphics.RectF(x / 512f * getWidth(), (y - 4) / 216f * getHeight(),
+                (x + w) / 512f * getWidth(), (y + 25) / 216f * getHeight());
+    }
+
+    private int sentPlates = -1;
+
+    private void updatePlates() {
+        int flags = 0;
+        if (swipeMenu() && getVisibility() == VISIBLE) {
+            for (Btn b : buttons) {
+                final int bit = plateBit(b.bit);
+                if (bit != 0 && isShown(b)) {
+                    flags |= bit | (b.pointerId >= 0 ? bit << 4 : 0);
+                }
+            }
+        }
+        if (flags != sentPlates) {
+            try {
+                CTRNativeActivity.nativeMenuPlates(flags);
+                sentPlates = flags;
+            } catch (UnsatisfiedLinkError e) {
+                // Native not loaded yet; the next draw tries again.
+            }
+        }
+    }
+
     private void swipeMove(float x, float y) {
         final float step = getHeight() * 0.09f;
         final float dx = x - swipeX;
@@ -1359,8 +1397,9 @@ public class CTRTouchOverlay extends View {
             drawStick(canvas);
         }
 
+        updatePlates();
         for (Btn b : buttons) {
-            if (isShown(b)) {
+            if (isShown(b) && !(swipeMenu() && plateBit(b.bit) != 0)) {
                 drawButton(canvas, b);
             }
         }
@@ -1587,7 +1626,9 @@ public class CTRTouchOverlay extends View {
         }
 
         for (Btn b : buttons) {
-            if (isShown(b) && b.pointerId < 0 && b.contains(x, y)) {
+            if (isShown(b) && b.pointerId < 0 && (swipeMenu() && plateBit(b.bit) != 0
+                    ? menuPlate(plateBit(b.bit)).contains(x, y)
+                    : b.contains(x, y))) {
                 b.pointerId = pointerId;
                 buzz(getContext());
                 if (b.bit == BTN_MENU) {
@@ -1720,6 +1761,7 @@ public class CTRTouchOverlay extends View {
 
     /** Current state to native, only when it actually changed. */
     private void push() {
+        updatePlates();
         if (!antiSwingSent) {
             try {
                 CTRNativeActivity.nativeJosjisAntiSwing(

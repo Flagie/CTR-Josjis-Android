@@ -692,6 +692,17 @@ LAB_80045e94:
 		}
 		background.w = menuWidth;
 
+		// Where each row is, for tapping it directly.
+		if ((menu == sdata->activeSubMenu) && ((menu->state & SHOW_ONLY_HIGHLIT_ROW) == 0))
+		{
+			int rowCount = 0;
+			while (menu->rows[rowCount].stringIndex != -1)
+			{
+				rowCount++;
+			}
+			Ctrds_MenuRowsSeen(menu, background.x, background.y - menu->rowSelected * sVar7, menuWidth, sVar7, rowCount);
+		}
+
 		CTR_Box_DrawClearBox(&background, rgb, 1, gGT->backBuffer->otMem.uiOT);
 	}
 	if ((menu->state & DRAW_NEXT_MENU_IN_HIERARCHY) != 0)
@@ -797,6 +808,16 @@ int RECTMENU_ProcessInput(struct RectMenu *m)
 	{
 		// get button from P1
 		button = sdata->buttonTapPerPlayer[0];
+	}
+
+	// A tapped row: move the cursor there and confirm it.
+	{
+		const int tapped = Ctrds_MenuTapTake(m);
+		if (tapped >= 0)
+		{
+			m->rowSelected = tapped;
+			button = BTN_CROSS_one;
+		}
 	}
 
 	if (

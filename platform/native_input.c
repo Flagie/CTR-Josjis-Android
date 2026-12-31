@@ -1496,6 +1496,14 @@ JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeJosjisMeter(JN
 	Josjis_SetMeter((int)elapsedMs);
 }
 
+JNIEXPORT void JNICALL Java_com_ctrnative_CTRNativeActivity_nativeMenuPlates(JNIEnv *env, jclass cls, jint flags)
+{
+	(void)env;
+	(void)cls;
+
+	Ctrds_SetMenuPlates((int)flags);
+}
+
 JNIEXPORT jint JNICALL Java_com_ctrnative_CTRNativeActivity_nativeMenuTap(JNIEnv *env, jclass cls, jfloat x, jfloat y)
 {
 	(void)env;
