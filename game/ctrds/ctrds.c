@@ -1401,11 +1401,43 @@ int Josjis_ScaleSteer(int strength)
 {
 	return josjisRampSteer(strength) * __atomic_load_n(&s_josjisSlide, __ATOMIC_ACQUIRE) / 100;
 }
-struct GolfKart g_golf = {0, 2, 1, 60, 0};
+struct GolfKart g_golf = {0, 2, 1, 60, 0, 0};
 static int s_golfStock;
 static int s_golfDriftMs;
 static int s_golfLap;
 static int s_golfCatchMs;
+static int s_golfBotUsed[8];
+static int s_golfBotLap[8];
+
+// Computer karts follow the same nos rules for their drift boosts.
+int Golf_BotNos(const struct Driver *d)
+{
+	const int i = d->driverID & 7;
+
+	if (!g_golf.on)
+	{
+		return 1;
+	}
+	if ((g_golf.nos == 0) || !g_golf.driftNos)
+	{
+		return 0;
+	}
+	if (g_golf.nos != 1)
+	{
+		return 1;
+	}
+	if (d->lapIndex > s_golfBotLap[i])
+	{
+		s_golfBotLap[i] = d->lapIndex;
+		s_golfBotUsed[i] = 0;
+	}
+	if (s_golfBotUsed[i] >= 3)
+	{
+		return 0;
+	}
+	s_golfBotUsed[i]++;
+	return 1;
+}
 
 static void golfCatchUp(struct GameTracker *gGT)
 {
@@ -1445,6 +1477,12 @@ void Golf_Frame(void)
 	}
 
 	golfCatchUp(gGT);
+
+	if (gGT->trafficLightsTimer > 0)
+	{
+		memset(s_golfBotUsed, 0, sizeof(s_golfBotUsed));
+		memset(s_golfBotLap, 0, sizeof(s_golfBotLap));
+	}
 
 	// New race, or a new lap in the three-a-lap rule.
 	if ((gGT->trafficLightsTimer > 0) || ((g_golf.nos == 1) && (d->lapIndex > s_golfLap)))

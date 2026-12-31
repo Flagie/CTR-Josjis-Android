@@ -1815,7 +1815,10 @@ UpdateTireColorTimer:
 						// trigger a turbo boost?
 						botDriver->botData.aiPhysics.fireLevel = 2;
 						botDriver->turbo_MeterRoomLeft = 0;
-						VehFire_Increment(botDriver, 0xf0, 2, CTR_MipsSll(local_38, 7));
+						if (Golf_BotNos(botDriver))
+						{
+							VehFire_Increment(botDriver, 0xf0, 2, CTR_MipsSll(local_38, 7));
+						}
 					}
 				}
 				else
@@ -1823,7 +1826,10 @@ UpdateTireColorTimer:
 					// trigger a turbo boost?
 					botDriver->botData.aiPhysics.fireLevel = 4;
 					botDriver->turbo_MeterRoomLeft = 0;
-					VehFire_Increment(botDriver, 0x1e0, 2, CTR_MipsSll(local_38, 8));
+					if (Golf_BotNos(botDriver))
+					{
+						VehFire_Increment(botDriver, 0x1e0, 2, CTR_MipsSll(local_38, 8));
+					}
 				}
 			}
 			else
@@ -1839,7 +1845,10 @@ UpdateTireColorTimer:
 			// trigger a turbo boost?
 			botDriver->botData.aiPhysics.fireLevel = 6;
 			botDriver->turbo_MeterRoomLeft = 0;
-			VehFire_Increment(botDriver, 0x2d0, 2, CTR_MipsMulLo(local_38, 0x180));
+			if (Golf_BotNos(botDriver))
+			{
+				VehFire_Increment(botDriver, 0x2d0, 2, CTR_MipsMulLo(local_38, 0x180));
+			}
 		}
 	}
 
@@ -2109,7 +2118,10 @@ UpdateTireColorTimer:
 					{
 						deltaPosThisFrame = CTR_MipsMulLo(local_38, 0xc0);
 					doFireIncrement:
-						VehFire_Increment(botDriver, 0x2d0, 2, deltaPosThisFrame);
+						if (Golf_BotNos(botDriver))
+						{
+							VehFire_Increment(botDriver, 0x2d0, 2, deltaPosThisFrame);
+						}
 					}
 
 					botDriver->actionsFlagSet |= ACTION_STARTED_TOUCH_GROUND;

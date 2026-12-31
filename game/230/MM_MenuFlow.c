@@ -275,6 +275,7 @@ void MM_MenuProc_Main(struct RectMenu *mainMenu)
 
 #if defined(CTR_NATIVE)
 	g_golf.on = 0;
+	g_golf.flat = 0;
 	if (choose == 0x2F9)
 	{
 		g_ctrds.turboMaskOnly = 0;
@@ -282,6 +283,7 @@ void MM_MenuProc_Main(struct RectMenu *mainMenu)
 		{
 			gGT->numLaps = MM_ONE_LAP_CHEAT_COUNT;
 		}
+		g_golf.flat = 1;
 		mainMenu->ptrNextBox_InHierarchy = &s_menuGolfKart;
 		mainMenu->state |= DRAW_NEXT_MENU_IN_HIERARCHY;
 		return;

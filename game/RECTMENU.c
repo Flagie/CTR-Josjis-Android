@@ -1041,7 +1041,25 @@ void RECTMENU_ProcessState()
 			RECTMENU_GetWidth(currMenu, &width, 1);
 
 			// draw
-			RECTMENU_DrawSelf(currMenu, 0, 0, (int)width);
+#if defined(CTR_NATIVE)
+			if (g_golf.flat && (currMenu == &D230.menuMainMenu) && ((state & DRAW_NEXT_MENU_IN_HIERARCHY) != 0))
+			{
+				// Golf Kart: only the newest box, centred where the main menu sits.
+				struct RectMenu *leaf = currMenu;
+				s16 leafHeight = 0;
+
+				while ((leaf->state & DRAW_NEXT_MENU_IN_HIERARCHY) != 0)
+				{
+					leaf = leaf->ptrNextBox_InHierarchy;
+				}
+				RECTMENU_GetHeight(leaf, &leafHeight, 0);
+				RECTMENU_DrawSelf(leaf, currMenu->posX_curr, (s16)(currMenu->posY_curr - leafHeight / 2), (int)width);
+			}
+			else
+#endif
+			{
+				RECTMENU_DrawSelf(currMenu, 0, 0, (int)width);
+			}
 		}
 	}
 

@@ -317,11 +317,13 @@ struct GolfKart
 	int driftNos; // 1 = nos allowed while drifting
 	int speed;    // percent: 50, 60 or 75
 	int catchUp;  // 1 = everyone but the leader gets a small boost now and then
+	int flat;     // in the Golf Kart menus: show only the newest box
 };
 extern struct GolfKart g_golf;
 struct Driver;
 struct GameTracker;
 int Golf_TakeNos(const struct Driver *d);
+int Golf_BotNos(const struct Driver *d);
 void Golf_Frame(void);
 void Golf_DrawHud(struct GameTracker *gGT);
 const char *Golf_MenuString(int id);
