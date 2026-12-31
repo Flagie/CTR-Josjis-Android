@@ -220,6 +220,12 @@ static struct Thread *RB_CrateAny_LInC_Birth(struct Instance *crateInst, void *f
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x800b3e7c-0x800b4278.
 int RB_CrateWeapon_ThCollide(struct Thread *crateThread, struct Thread *collidingTh, void *funcThCollide, struct ScratchpadStruct *sps)
 {
+#if defined(CTR_NATIVE)
+	if (g_golf.on)
+	{
+		return 0; // no boxes in Golf Kart
+	}
+#endif
 	(void)funcThCollide;
 	struct PushBuffer *pb;
 	s16 posScreen[2];
@@ -447,6 +453,12 @@ int RB_CrateWeapon_LInC(struct Instance *crateInst, struct Thread *collidingTh, 
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x800b432c-0x800b471c.
 int RB_CrateFruit_ThCollide(struct Thread *crateThread, struct Thread *collidingTh, void *funcThCollide, struct ScratchpadStruct *sps)
 {
+#if defined(CTR_NATIVE)
+	if (g_golf.on)
+	{
+		return 0; // no boxes in Golf Kart
+	}
+#endif
 	(void)funcThCollide;
 	struct PushBuffer *pb;
 	s16 posScreen[2];

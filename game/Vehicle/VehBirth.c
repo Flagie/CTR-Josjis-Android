@@ -608,6 +608,10 @@ static int VehBirth_ApplyConstTable(struct Driver *driver, int engineID, int isC
 		int gravPct = isCustomPlayer1 ? g_ctrds.customCharGravity : g_ctrds.gravityMultiplier;
 		int turnPct = isCustomPlayer1 ? g_ctrds.customCharTurn : g_ctrds.turnMultiplier;
 		int jumpPct = isCustomPlayer1 ? g_ctrds.customCharJump : g_ctrds.jumpMultiplier;
+		if (g_golf.on)
+		{
+			speedPct = speedPct * g_golf.speed / 100;
+		}
 		switch (metaPhys->offset)
 		{
 		case SPEED_CLASS_STAT_OFFSET:

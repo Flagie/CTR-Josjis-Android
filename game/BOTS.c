@@ -1475,6 +1475,12 @@ UpdateTireColorTimer:
 			}
 
 			int velocityAccountingForTerrain = CTR_MipsSra(CTR_MipsMulLo(botVelocity, botTerrain->botTargetSpeedScale), 8); // iVar4
+#if defined(CTR_NATIVE)
+			if (g_golf.on)
+			{
+				velocityAccountingForTerrain = velocityAccountingForTerrain * g_golf.speed / 100;
+			}
+#endif
 
 			if ((botTerrain->botSpeedFlags & TERRAIN_BOT_FLAG_DECEL_TO_TARGET_SPEED) == 0)
 			{

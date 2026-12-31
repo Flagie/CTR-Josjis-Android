@@ -313,7 +313,13 @@ void INSTANCE_LevInitAll(struct InstDef *levInstDef, int numInst)
 		// the two are now linked on both ends
 		inst->instDef = levInstDef;
 #if defined(CTR_NATIVE)
-		if (g_ctrds.turboMaskOnly && (inst->model != NULL))
+		if (g_golf.on && (inst->model != NULL) &&
+		    ((inst->model->id == PU_FRUIT_CRATE) || (inst->model->id == PU_RANDOM_CRATE) || (inst->model->id == PU_WUMPA_FRUIT)))
+		{
+			inst->flags |= HIDE_MODEL;
+			inst->flags &= ~DRAW_COLLISION_MASK;
+		}
+		else if (g_ctrds.turboMaskOnly && (inst->model != NULL))
 		{
 			if (inst->model->id == PU_FRUIT_CRATE)
 			{

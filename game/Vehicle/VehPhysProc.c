@@ -2094,6 +2094,7 @@ void VehPhysProc_PowerSlide_Update(struct Thread *t, struct Driver *d)
 				int incrementReserves =
 				    VehCalc_MapToRange(meterLeft, 0, highMeter, CTR_MipsSll((u8)d->const_turboFullBarReserveGain, VEH_PHYS_PROC_FRAME_TIME_SHIFT), 0);
 
+				if (Golf_TakeNos(d))
 				VehFire_Increment(
 
 				    // driver

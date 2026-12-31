@@ -38,6 +38,12 @@ void RB_Fruit_ThTick(struct Thread *fruitTh)
 int RB_Fruit_ThCollide(struct Thread *fruitTh, struct Thread *driverTh, void *funcThCollide, struct ScratchpadStruct *sps)
 {
 	(void)funcThCollide;
+#if defined(CTR_NATIVE)
+	if (g_golf.on)
+	{
+		return 0;
+	}
+#endif
 	struct PushBuffer *pb;
 	s16 posScreen[2];
 	struct Driver *driver;

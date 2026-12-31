@@ -555,6 +555,10 @@ void PickupBots_Update(void)
 {
 	// NOTE(aalhendi): ASM-verified NTSC-U 926 0x800408b8-0x800414f4.
 #if defined(CTR_NATIVE)
+	if (g_golf.on)
+	{
+		return; // no weapons for anyone
+	}
 	if (g_ctrds.turboMaskOnly)
 	{
 		return;

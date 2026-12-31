@@ -458,7 +458,8 @@ void RECTMENU_GetWidth(struct RectMenu *m, s16 *width, b32 boolCheckSubmenu)
 	{
 		// width of string in each row
 		const int rowIdx = row->stringIndex & 0x7fff;
-		const char *rowStr = (rowIdx == 0x2FE) ? "FAIR PLAY"
+		const char *rowStr = Golf_MenuString(rowIdx) ? Golf_MenuString(rowIdx)
+			: (rowIdx == 0x2FE) ? "FAIR PLAY"
 			: (rowIdx == 0x2FF) ? ((g_ctrds.camMode == 1) ? "CAMERA: CLOSE"
 				: (g_ctrds.camMode == 2) ? "CAMERA: FAR"
 				: (g_ctrds.camMode == 3) ? "CAMERA: DRIVER"
@@ -652,7 +653,8 @@ LAB_80045e94:;
 						{
 							textFlags |= 0x8000;
 						}
-						titleString = ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY"
+						titleString = Golf_MenuString(uVar5 & 0x7fff) ? (char *)Golf_MenuString(uVar5 & 0x7fff)
+							: ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY"
 							: ((uVar5 & 0x7fff) == 0x2FF) ? ((g_ctrds.camMode == 1) ? "CAMERA: CLOSE"
 								: (g_ctrds.camMode == 2) ? "CAMERA: FAR"
 								: (g_ctrds.camMode == 3) ? "CAMERA: DRIVER"
@@ -664,7 +666,8 @@ LAB_80045e94:;
 					else
 					{
 						textFlags |= 0x8000;
-						titleString = ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY"
+						titleString = Golf_MenuString(uVar5 & 0x7fff) ? (char *)Golf_MenuString(uVar5 & 0x7fff)
+							: ((uVar5 & 0x7fff) == 0x2FE) ? "FAIR PLAY"
 							: ((uVar5 & 0x7fff) == 0x2FF) ? ((g_ctrds.camMode == 1) ? "CAMERA: CLOSE"
 								: (g_ctrds.camMode == 2) ? "CAMERA: FAR"
 								: (g_ctrds.camMode == 3) ? "CAMERA: DRIVER"

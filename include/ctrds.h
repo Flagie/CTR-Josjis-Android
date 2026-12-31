@@ -309,6 +309,22 @@ struct CtrdsLayout
 
 extern struct CtrdsLayout g_ctrds;
 
+// Golf Kart: arcade rules picked from the main menu. Not saved.
+struct GolfKart
+{
+	int on;
+	int nos;      // 0 off, 1 three a lap, 2 earned by drifting
+	int driftNos; // 1 = nos allowed while drifting
+	int speed;    // percent: 50, 60 or 75
+};
+extern struct GolfKart g_golf;
+struct Driver;
+struct GameTracker;
+int Golf_TakeNos(const struct Driver *d);
+void Golf_Frame(void);
+void Golf_DrawHud(struct GameTracker *gGT);
+const char *Golf_MenuString(int id);
+
 extern int g_ctrdsDebugFeedback; // screen-as-texture uses since the last log line
 void Ctrds_DebugLog(const char *line);
 // Debug: textured draws whose texture page lies in the frame buffer area of VRAM.

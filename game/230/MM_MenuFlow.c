@@ -49,9 +49,9 @@ static struct MenuRow s_rowsMainMenuOptions[] = {
     {0x4D, 0, 2, 1, 1},
     {0x4E, 1, 3, 2, 2},
     {0x2FE, 2, 4, 3, 3},
-    {0x4F, 3, 5, 4, 4},
-    {0x50, 4, 6, 5, 5},
-    {0x51, 5, 7, 6, 6},
+    {0x2F9, 3, 5, 4, 4},
+    {0x4F, 4, 6, 5, 5},
+    {0x50, 5, 7, 6, 6},
     {LNG_OPTIONS, 6, 7, 7, 7},
     {RECTMENU_STRING_NONE},
 };
@@ -61,12 +61,53 @@ static struct MenuRow s_rowsMainMenuScrapbookOptions[] = {
     {0x4D, 0, 2, 1, 1},
     {0x4E, 1, 3, 2, 2},
     {0x2FE, 2, 4, 3, 3},
-    {0x4F, 3, 5, 4, 4},
-    {0x50, 4, 6, 5, 5},
-    {0x51, 5, 7, 6, 6},
+    {0x2F9, 3, 5, 4, 4},
+    {0x4F, 4, 6, 5, 5},
+    {0x50, 5, 7, 6, 6},
     {0x234, 6, 8, 7, 7},
     {LNG_OPTIONS, 7, 8, 8, 8},
     {RECTMENU_STRING_NONE},
+};
+
+static struct MenuRow s_rowsGolfKart[] = {
+    {0x2F0, 0, 1, 0, 0},
+    {0x2F1, 0, 2, 1, 1},
+    {0x2F2, 1, 3, 2, 2},
+    {0x2F3, 2, 3, 3, 3},
+    {RECTMENU_STRING_NONE},
+};
+
+static void MM_MenuProc_GolfKart(struct RectMenu *menu)
+{
+	switch (menu->rowSelected)
+	{
+	case -1:
+		menu->ptrPrevBox_InHierarchy->state &= ~(ONLY_DRAW_TITLE | DRAW_NEXT_MENU_IN_HIERARCHY);
+		break;
+	case 0:
+		g_golf.nos = (g_golf.nos + 1) % 3;
+		break;
+	case 1:
+		g_golf.driftNos = !g_golf.driftNos;
+		break;
+	case 2:
+		g_golf.speed = (g_golf.speed == 50) ? 60 : (g_golf.speed == 60) ? 75 : 50;
+		break;
+	case 3:
+		// From here it is an ordinary Arcade set-up.
+		g_golf.on = 1;
+		sdata->gGT->gameMode1 |= ARCADE_MODE;
+		menu->ptrNextBox_InHierarchy = &D230.menuRaceType;
+		menu->state |= ONLY_DRAW_TITLE | DRAW_NEXT_MENU_IN_HIERARCHY;
+		break;
+	}
+}
+
+static struct RectMenu s_menuGolfKart = {
+    .stringIndexTitle = RECTMENU_STRING_NONE,
+    .state = CENTER_ON_X,
+    .rows = s_rowsGolfKart,
+    .funcPtr = MM_MenuProc_GolfKart,
 };
 
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x800acff4-0x800ad448.
@@ -222,6 +263,21 @@ void MM_MenuProc_Main(struct RectMenu *mainMenu)
 
 		return;
 	}
+
+#if defined(CTR_NATIVE)
+	g_golf.on = 0;
+	if (choose == 0x2F9)
+	{
+		g_ctrds.turboMaskOnly = 0;
+		if ((gGT->gameMode2 & CHEAT_ONELAP) != 0)
+		{
+			gGT->numLaps = MM_ONE_LAP_CHEAT_COUNT;
+		}
+		mainMenu->ptrNextBox_InHierarchy = &s_menuGolfKart;
+		mainMenu->state |= DRAW_NEXT_MENU_IN_HIERARCHY;
+		return;
+	}
+#endif
 
 	// Arcade Mode / Fair Play
 	if ((choose == LNG_ARCADE) || (choose == 0x2FE))

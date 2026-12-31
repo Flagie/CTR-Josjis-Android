@@ -909,6 +909,8 @@ void Ctrds_DrawSettingsOnMainScreen(struct GameTracker *gGT)
 // the one spot the race HUD leaves empty.
 void Ctrds_DrawFps(struct GameTracker *gGT)
 {
+	Golf_DrawHud(gGT);
+
 	local_persist uint64_t s_since = 0;
 	local_persist int s_frames = 0;
 	local_persist char s_text[16] = "";
@@ -1320,7 +1322,7 @@ void Josjis_SetAntiSwing(int on)
 
 int Josjis_AntiSwing(void)
 {
-	return __atomic_load_n(&s_josjisAntiSwing, __ATOMIC_ACQUIRE);
+	return g_golf.on || __atomic_load_n(&s_josjisAntiSwing, __ATOMIC_ACQUIRE);
 }
 
 // Changed from the popup while the game runs, so later config saves keep them.
@@ -1399,6 +1401,95 @@ int Josjis_ScaleSteer(int strength)
 {
 	return josjisRampSteer(strength) * __atomic_load_n(&s_josjisSlide, __ATOMIC_ACQUIRE) / 100;
 }
+struct GolfKart g_golf = {0, 2, 1, 60};
+static int s_golfStock;
+static int s_golfDriftMs;
+static int s_golfLap;
+
+void Golf_Frame(void)
+{
+	struct GameTracker *gGT = sdata->gGT;
+	const struct Driver *d = gGT->drivers[0];
+
+	if (!g_golf.on || (d == NULL))
+	{
+		return;
+	}
+
+	// New race, or a new lap in the three-a-lap rule.
+	if ((gGT->trafficLightsTimer > 0) || ((g_golf.nos == 1) && (d->lapIndex > s_golfLap)))
+	{
+		s_golfStock = (g_golf.nos == 1) ? 3 : 0;
+		s_golfDriftMs = 0;
+		s_golfLap = d->lapIndex;
+		return;
+	}
+
+	if ((g_golf.nos != 2) || (d->kartState != KS_DRIFTING))
+	{
+		s_golfDriftMs = 0;
+		return;
+	}
+
+	// Two seconds of one drift earns a nos, two kept at most.
+	s_golfDriftMs += gGT->elapsedTimeMS;
+	if (s_golfDriftMs >= 2000)
+	{
+		s_golfDriftMs = 0;
+		if (s_golfStock < 2)
+		{
+			s_golfStock++;
+		}
+	}
+}
+
+int Golf_TakeNos(const struct Driver *d)
+{
+	// The stock is player one's; a second player is not limited by it.
+	if (!g_golf.on || (d != sdata->gGT->drivers[0]))
+	{
+		return 1;
+	}
+	if ((g_golf.nos == 0) || (!g_golf.driftNos && (d->kartState == KS_DRIFTING)) || (s_golfStock <= 0))
+	{
+		return 0;
+	}
+	s_golfStock--;
+	return 1;
+}
+
+void Golf_DrawHud(struct GameTracker *gGT)
+{
+	local_persist char text[12];
+
+	(void)gGT;
+	if (!g_golf.on || (g_golf.nos == 0) || !Ctrds_InRace())
+	{
+		return;
+	}
+	snprintf(text, sizeof(text), "NOS %d", s_golfStock);
+	DecalFont_DrawLine(text, SCREEN_WIDTH / 2, 30, FONT_SMALL, JUSTIFY_CENTER | ORANGE);
+}
+
+const char *Golf_MenuString(int id)
+{
+	switch (id)
+	{
+	case 0x2F9:
+		return "GOLF KART";
+	case 0x2F0:
+		return (g_golf.nos == 0) ? "NOS: MATI" : (g_golf.nos == 1) ? "NOS: 3 PER LAP" : "NOS: DARI DRIFT";
+	case 0x2F1:
+		return g_golf.driftNos ? "NOS NGEPOT: BOLEH" : "NOS NGEPOT: TIDAK";
+	case 0x2F2:
+		return (g_golf.speed == 50) ? "SPEED: 50" : (g_golf.speed == 75) ? "SPEED: 75" : "SPEED: 60";
+	case 0x2F3:
+		return "MULAI";
+	default:
+		return NULL;
+	}
+}
+
 // What happened to the last nos request, for the Josjis log.
 static int s_josjisCount = 0;
 static char s_josjisLast[96] = "-";
@@ -1433,6 +1524,11 @@ void Josjis_ApplyBoost(void)
 	if (d != NULL)
 	{
 		const int before = d->reserves;
+		if (!Golf_TakeNos(d))
+		{
+			snprintf(s_josjisLast, sizeof(s_josjisLast), "#%d nos%d DITOLAK golf", ++s_josjisCount, tier);
+			return;
+		}
 		VehFire_Increment(d, reserves[tier - 1], 0, fireLevel[tier - 1]);
 		snprintf(s_josjisLast, sizeof(s_josjisLast), "#%d nos%d masuk reserves %d>%d state=%d", ++s_josjisCount, tier, before, d->reserves,
 		         d->kartState);
