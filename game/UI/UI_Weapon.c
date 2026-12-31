@@ -134,7 +134,8 @@ void Ctrds_DrawMenuPlates(void)
 
 	for (int i = 0; i < 2; i++)
 	{
-		if ((flags & plates[i].bit) == 0)
+		// The adventure garage only reads confirm and back, so no START there.
+		if (((flags & plates[i].bit) == 0) || ((plates[i].bit == 2) && (gGT->levelID == ADVENTURE_GARAGE)))
 		{
 			continue;
 		}
