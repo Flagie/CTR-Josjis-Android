@@ -554,22 +554,20 @@ void UI_RenderFrame_Racing()
 			if ((playerStruct->numWumpas >= DRIVER_WUMPA_JUICED_COUNT) && ((playerStruct->actionsFlagSet & ACTION_RACE_FINISHED) == 0))
 			{
 				// draw shining background behind wumpa fruit
-				// Josjis Movement moves the box down to the SKILL button.
-				const int skill = (playerStruct == gGT->drivers[0]) ? Josjis_SkillPos(1) : 0;
-				const int dx = skill ? (((skill >> 16) * SCREEN_WIDTH) / 1000 - 256) : 0;
-				const int dy = skill ? (((skill & 0xffff) * 216) / 1000 - 20) : 0;
-
-				if (!skill || (playerStruct->heldItemID != HELD_ITEM_NONE))
-				{
-					UI_Weapon_DrawBG(hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].x + dx, hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].y + dy,
-					                 hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].scale, playerStruct);
-				}
+				UI_Weapon_DrawBG(hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].x, hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].y,
+				                 hudStructPtr[UI_HUD_SLOT_RACING_WEAPON_BG].scale, playerStruct);
 
 				// If your weapon is not "no weapon"
 				if (playerStruct->heldItemID != HELD_ITEM_NONE)
 				{
+					// Josjis Movement moves the weapon down to the SKILL button,
+					// so the shine behind the weapon moves with it.
+					const int skill = (playerStruct == gGT->drivers[0]) ? Josjis_SkillPos(1) : 0;
+					const int dx = skill ? (((skill >> 16) * SCREEN_WIDTH) / 1000 - 256) : 0;
+					const int dy = skill ? (((skill & 0xffff) * 216) / 1000 - 20) : 0;
+
 					// draw shining background behind weapon
-					UI_Weapon_DrawBG(hudStructPtr[UI_HUD_SLOT_BATTLE_WEAPON_BG].x, hudStructPtr[UI_HUD_SLOT_BATTLE_WEAPON_BG].y,
+					UI_Weapon_DrawBG(hudStructPtr[UI_HUD_SLOT_BATTLE_WEAPON_BG].x + dx, hudStructPtr[UI_HUD_SLOT_BATTLE_WEAPON_BG].y + dy,
 					                 hudStructPtr[UI_HUD_SLOT_BATTLE_WEAPON_BG].scale, playerStruct);
 				}
 			}
