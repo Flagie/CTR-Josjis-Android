@@ -1,7 +1,7 @@
 name: Ekstrak ZIP
 on:
   push:
-    branches: [master]
+    branches: [master, experimental]
     paths: ['*.zip']
 permissions:
   contents: write
@@ -24,4 +24,4 @@ jobs:
           git add -A
           git commit -m "Ekstrak ZIP"
           git push
-          gh workflow run build.yml --ref master
+          gh workflow run build.yml --ref "$GITHUB_REF_NAME"
