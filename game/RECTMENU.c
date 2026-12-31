@@ -349,18 +349,18 @@ void RECTMENU_DrawFullRect(struct RectMenu *menu, RECT *inner)
 }
 
 
-// Height of one row. The pause and lap menus are tapped with a finger, so their
+// Height of one row. The pause, race end and lap menus are tapped with a finger, so their
 // rows are taller than the retail ones.
 static int RECTMENU_TouchRowHeight(const struct RectMenu *m, int lineHeight)
 {
 	if ((m == &data.menuArcadeRace) || (m == &data.menuAdvRace) || (m == &data.menuBattle)
-	    || (m == &data.menuAdvHub) || (m == &data.menuAdvCup))
+	    || (m == &data.menuAdvHub) || (m == &data.menuAdvCup) || (m == &data.menuRetryExit))
 	{
-		return 14;
+		return (lineHeight < 14) ? 14 : lineHeight; // never shrinks a big font
 	}
 	if (m == &D230.menuLapSel)
 	{
-		return 16;
+		return (lineHeight < 16) ? 16 : lineHeight;
 	}
 	return lineHeight;
 }
